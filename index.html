@@ -419,6 +419,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
  border-radius:4px!important;border:2px solid #263d52!important;
  box-shadow:inset 0 0 0 2px #e4c18a,0 4px 0 #20384d!important}
 #score{color:#fff6d0;background:#243b50!important;text-shadow:2px 2px #121e29}
+#envChip[data-festival]:not([data-festival=""])::after{content:attr(data-festival);display:block;color:#fff;line-height:1.55}
 #clock,#envChip{color:#ffe6a8;background:#38576be8!important}
 #touch button,.actions button,.pad button,#powerBtn{border:3px solid #1c3348!important;border-radius:5px!important;
  box-shadow:inset 0 2px #ffffff55,0 4px #1b2f43!important}
@@ -619,7 +620,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-1"></script>
-<script src="./stadium-pixel.js?v=sunlight-3"></script>
+<script src="./stadium-pixel.js?v=gallery-4"></script>
 <script>
 const L={
  Kanto:{
@@ -725,7 +726,7 @@ const HX=30,HZ=18,GW=5.5,DZ=4,DUGX=13.5,DUGW=16,$=i=>document.getElementById(i),
 const gx=t=>t?-HX:HX,d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),art=id=>spr(id); // Always pixel sprites; PMD assets load first on the field.
 const team=v=>{const[a,b]=String(v).split('|');return{n:b,...(EXTRA[v]||(L[a]&&L[a][b]))}};
 const keys={};let padPrev=[];let power=0,powerBoost=0,possessionTicks=0;let P=[],B=null,score=[0,0],names=['',''],cols=[0,0],time=0,freeze=0,charge=0,sta=1,cheer=0,alt=false,ready=false,over=false,crowd=[];
-let cameraCue=null,impactCue=0,goalCelebration=null,lastGoalShooter=null;
+let powerLens=null,cameraCue=null,impactCue=0,goalCelebration=null,lastGoalShooter=null;
 // ===== Modo local 2 vs 2 (4 jugadores) =====
 const L4={mode:1,on:false,dev:['kbA','pad0','kbB','pad1'],c:[],set:new Set()};
 const L4COL=['#ffd23f','#7dff8a','#66e0ff','#ff7ad9'];
@@ -866,6 +867,7 @@ function showStadiumIntro(){
 }
 function hideStadiumIntro(){camIntroLeft=0;stadiumIntro.style.display='none';stadiumEntrance=null;cameraTopMix=0;matchCountdownStop();setVolcanoLoading(false);}
 function resetCamera2D(){
+ powerLens=null;
  cameraTopMix=0;arena?.orient(0);ballCamX=0;ballCamZ=0;
  cam.position.copy(CAMERA_2D_POS);cam.up.set(0,1,0);cam.lookAt(CAMERA_2D_LOOK);
  cam.zoom=CAM_ZOOM_GAME;targetZoom2D=CAM_ZOOM_GAME;camIntroLeft=0;
@@ -1143,8 +1145,7 @@ function showMenuPreview(hidePlayers=false){
  resetCamera2D();
 }
 async function loadStats(p){if(p.statsPromise)return p.statsPromise;p.statsPromise=(async()=>{applyStats(p,await getStats(p.id))})();return p.statsPromise}
-let crowdBuilt=false;const crowdArtwork=new Map(),crowdAnim=new Map();
-const crowdSpriteIds=[25,1,4,7,39,52,58,63,74,92,104,133,143,147,16,21,27,37,43,54,56,60,66,69,77,79,81,84,90,98,100,109,111,116,120,123,127,129,131,137,152,155,172,175,183,194,200,215,220,228,231,238,246,252,255,258,263,270,276,280,287,296,304,307,333,387,390,393,396,399,401,403,406,412,415,418,422,427,431,433,443,446,447,449,453,456];
+const crowdAnim=new Map();
 function crowdAnimFor(id){
  if(crowdAnim.has(id))return crowdAnim.get(id);
  const mat=new THREE.SpriteMaterial({transparent:true,alphaTest:.03,color:0xffffff,depthWrite:false,visible:false,toneMapped:false});
@@ -1167,22 +1168,63 @@ function crowdAnimFor(id){
  }).catch(()=>{});
  return entry;
 }
+// The stands and substitute benches use the same walk frames. Only opaque
+// pixels enter the atlas. A single mesh lets us put one vertical cutout at
+// each seat without casting a billboard through the step behind it.
+const standsIds=[25,4,7,133,52,39,1,54,58,37,27,63,74,175,215,393];
+let standsRig=null;
 function arrangeStadiumCrowd(){
- const seats=[-40.5,-37,-33.5,-30,30,33.5,37,40.5];
- crowd.forEach((m,i)=>{
-  m.s.visible=i<16;
-  if(!m.s.visible)return;
-  const row=Math.floor(i/8);
-  m.fit=false;m.hc=2.2;
-  m.s.scale.set(2.8,2.8,1);
-  m.baseY=row?1.84:.49;
-  m.s.position.set(seats[i%8],m.baseY+1.36,row?-26.1:-24.6);
-  m.by=m.s.position.y;
- });
+ if(!standsRig)return;
+ standsRig.step=-1;
+}
+function buildCrowd(){
+ if(standsRig){arrangeStadiumCrowd();return;}
+ const cell=64,cols=6;
+ const sheet=document.createElement('canvas');sheet.width=cell*cols;sheet.height=cell*standsIds.length;
+ const ctx=sheet.getContext('2d');ctx.imageSmoothingEnabled=false;
+ const tex=new THREE.CanvasTexture(sheet);
+ tex.encoding=THREE.sRGBEncoding;tex.generateMipmaps=false;
+ tex.minFilter=tex.magFilter=THREE.NearestFilter;
+ const entries=standsIds.map(id=>crowdAnimFor(id));
+ const index=[];
+ for(const tier of PixelArena.seating()){
+  const {x,z,y,seats,pitch,row,side,outside}=tier;
+  for(let i=0;i<seats;i++){
+   const n=crowd.length,k=n*4;
+   const slot=(i*5+row*3+(side>0?8:0)+(outside?6:0))%entries.length;
+   crowd.push({x:x+(i-(seats-1)*.5)*pitch,y:y+.105,z,slot,row,phase:n*2.39});
+   index.push(k,k+1,k+2,k+2,k+3,k);
+  }
+ }
+ const geom=new THREE.BufferGeometry();
+ const pos=new THREE.BufferAttribute(new Float32Array(crowd.length*12),3);
+ const uv=new THREE.BufferAttribute(new Float32Array(crowd.length*8),2);
+ pos.setUsage(THREE.DynamicDrawUsage);uv.setUsage(THREE.DynamicDrawUsage);
+ geom.setAttribute('position',pos);geom.setAttribute('uv',uv);geom.setIndex(index);
+ const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,alphaTest:.45,toneMapped:false,fog:false});
+ const mesh=new THREE.Mesh(geom,material);mesh.frustumCulled=false;mesh.name='Tribuna PMD';
+ crowdG.add(mesh);
+ standsRig={mesh,sheet,tex,ctx,entries,cell,cols,pos,uv,step:-1,sources:[]};
+}
+function syncFans(rig){
+ const {entries,cell,ctx,sheet,sources}=rig;
+ let dirty=false;
+ for(let j=0;j<entries.length;j++){
+  const a=entries[j];if(!a.ready||!a.box||sources[j])continue;
+  const b=a.box,w=b.x1-b.x0+1,h=b.y1-b.y0+1;
+  const scale=Math.min(1,(cell-4)/Math.max(w,h));
+  const W=Math.max(1,Math.round(w*scale)),H=Math.max(1,Math.round(h*scale));
+  const y=cell*j+2;
+  for(let f=0;f<a.frames.length;f++){
+   ctx.drawImage(a.frames[f].image,b.x0,b.y0,w,h,cell*f+2,y,W,H);
+  }
+  const k=Math.min(1.73/w,1.69/h);
+  sources[j]={a,r:w*k/2,h:h*k,W,H,t:1-y/sheet.height,b:1-(y+H)/sheet.height};
+  dirty=true;
+ }
+ if(dirty)rig.tex.needsUpdate=true;
 }
 function updateCrowd(t,dt){
- // Bancas y gradas comparten las animaciones. Avanzar una vez por especie
- // y por fotograma, aunque el reloj marque siempre milisegundos impares.
  for(const a of crowdAnim.values()){
   if(!a.ready||a.frames.length<2)continue;
   const period=cheer>0 ? .14 : .28;
@@ -1192,39 +1234,35 @@ function updateCrowd(t,dt){
    a.mat.map=a.frames[a.frame];
   }
  }
- for(const c of crowd){
-  if(!c.s.visible||!c.anim.ready)continue;
-  if(!c.fit&&c.anim.box){
-   const b=c.anim.box,bh=b.y1-b.y0+1,bw=b.x1-b.x0+1;
-   const k=Math.min(c.hc/bh,2.6/bw);
-   c.s.scale.set(c.anim.fw*k,c.anim.fh*k,1);
-   c.s.position.x+=(c.anim.fw/2-(b.x0+b.x1+1)/2)*k;
-   c.by=c.baseY+(b.y1+1-c.anim.fh/2)*k+.02;c.fit=true;
-  }
-  const wave=Math.max(0,Math.cos(2*Math.PI*(t/7800-c.s.position.x/66)))**18;
-  const phase=t*(cheer>0 ? .010 : .004)*c.sp+c.ph;
-  c.s.position.y=c.by+Math.abs(Math.sin(phase))*(cheer>0 ? .44 : .085)+wave*.32;
+ const rig=standsRig;if(!rig)return;
+ const step=Math.floor(t*.018);if(rig.step===step)return;
+ rig.step=step;
+ syncFans(rig);
+ const {pos,uv,cell,sheet,sources}=rig;
+ for(let i=0;i<crowd.length;i++){
+  const c=crowd[i];let src=sources[c.slot];
+  // A delayed or missing species falls back to a loaded PMD animation.
+  for(let n=1;!src&&n<standsIds.length;n++)src=sources[(c.slot+n*7)%standsIds.length];
+  if(!src)continue;
+  const {a,r,h,W,t:top,b}=src;
+  const frame=(a.frame+i)%a.frames.length;
+  const left=(cell*frame+2)/sheet.width,right=left+W/sheet.width;
+  const wave=Math.max(0,Math.cos(2*Math.PI*(t/7800-c.x/66-c.row*.048)))**18;
+  const jump=cheer>0 ? .34*Math.abs(Math.sin(t*.011+c.phase)) : .23*wave+.032*Math.abs(Math.sin(t*.004+c.phase));
+  const x=c.x+Math.sin(c.phase+t*.003)*.034,y=c.y+jump,z=c.z,k=i*4;
+  pos.setXYZ(k,x-r,y+h,z);pos.setXYZ(k+1,x+r,y+h,z);
+  pos.setXYZ(k+2,x+r,y,z);pos.setXYZ(k+3,x-r,y,z);
+  uv.setXY(k,left,top);uv.setXY(k+1,right,top);
+  uv.setXY(k+2,right,b);uv.setXY(k+3,left,b);
  }
+ rig.mesh.material.color.copy(SPT);
+ pos.needsUpdate=uv.needsUpdate=true;
 }
-function buildCrowd(T){
- if(crowdBuilt){arrangeStadiumCrowd();return;}
- crowdBuilt=true;crowdG.clear();crowd=[];
- const ids=[25,4,7,133,52,39,1,54,58,37,27,63,74,175,215,393];
- for(let row=0;row<3;row++)for(let i=0;i<10;i++){
-  const n=row*10+i,id=ids[(i*7+row*3)%ids.length],anim=crowdAnimFor(id);
-  // No compartir materiales de sprite individuales: permite opacidades futuras.
-  const sp=new THREE.Sprite(anim.mat);
-  sp.scale.set(2.8,2.8,1);sp.renderOrder=2;crowdG.add(sp);
-  crowd.push({s:sp,by:0,baseY:0,ph:n*.7,sp:.75+(i%3)*.07,
-   anim,sz:2.8,hc:2.2,fit:false});
- }
- arrangeStadiumCrowd();
-}
-// Ejecutar la vista previa solo después de inicializar crowdBuilt/crowdAnim.
+// Iniciar después de preparar la tribuna.
 showMenuPreview(true);
 // ---------- reglas ----------
 const GRAV=.012;let SK=null,FK=null,FKV=null,FKCAM=false;const FOUL={t:-1,n:0,tk:0};
-function kickoff(){B={x:0,z:0,vx:0,vz:0,o:null,tg:null,sup:false,h:0,vh:0,sx0:0,fk:false};SK=null;FK=null;FKV=null;FOUL.n=0;FOUL.t=-1;CTL[0]=CTL[1]=null;CTLLOCK[0]=CTLLOCK[1]=0;
+function kickoff(){powerLens=null;B={x:0,z:0,vx:0,vz:0,o:null,tg:null,sup:false,h:0,vh:0,sx0:0,fk:false};SK=null;FK=null;FKV=null;FOUL.n=0;FOUL.t=-1;CTL[0]=CTL[1]=null;CTLLOCK[0]=CTLLOCK[1]=0;
  P.forEach(p=>{p.stun=p.cd=p.lunge=0;p.skill=p.dive=0;p.seen=false;p.x=p.k?(p.t?HX-1.9:-HX+1.9):(p.t?7:-7);p.z=p.k?0:p.hz;p.px=p.x;p.pz=p.z});B.px=0;B.pz=0}
 function hud(){$('score').textContent=score[0]+' : '+score[1];[0,1].forEach(i=>{$('n'+i).innerHTML=(CREST[i]?'<img class="crest" src="'+CREST[i]+'" alt="">':'')+'<span>'+names[i]+'</span>';$('n'+i).style.background=hex(cols[i])})}
 let tt=0;function toast(s){$('toast').textContent=s;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',1400)}
@@ -1281,12 +1319,26 @@ function finishGoalCelebration(){
  if(cameraCue&&cameraCue.kind==='goal')cameraCue=null;
 }
 
-function shotCue(p){cameraCue={kind:'shot',t:0,player:p,ballX:p.x+p.fx*2.2,ballZ:p.z+p.fz*2.2};}
+function shotCue(p,strong=false,cinematic=true){
+ // Preserve the existing slow-motion rules independently of the lens.
+ if(cinematic)cameraCue={kind:'shot',t:0,player:p,ballX:p.x+p.fx*2.2,ballZ:p.z+p.fz*2.2};
+ if(strong)powerLens={age:0,player:p,dir:p.t?-1:1};
+}
+function shotEnvelope(dt){
+ const lens=powerLens;
+ if(!lens)return 0;
+ if(!ready||camIntroLeft||over){powerLens=null;return 0;}
+ if(!paused||netOn())lens.age+=dt;
+ const t=lens.age;
+ if(t>=1.58){powerLens=null;return 0;}
+ const smooth=x=>x*x*(3-2*x);
+ return smooth(cl(t/.34,0,1))*smooth(cl((1.58-t)/.86,0,1));
+}
 function tackleImpact(p,o){sfx('tackle');sfx(p.t==0?'steal':'miss');addDecal(o.x,o.z,2.6,16,34);addTramp(o.x,o.z,3.2,.9);addTramp(p.x,p.z,1.8,.7);addDecal(p.x,p.z,1.6,10,16);dirtBurst(o.x,o.z,46);impactCue=18;document.body.classList.remove('impact-shake');void document.body.offsetWidth;document.body.classList.add('impact-shake');const f=$('impactFlash');f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');cameraCue={kind:'impact',t:0,player:p,other:o};}
 let PACE=.7;let passing=false; // ritmo del juego: 1 = original, menor = más lento
 function kick(p,dx,dz,pw,sup,cinematic=false){if(NET.role==='guest'){netSend({t:'e',a:'sh',dx:r2(dx),dz:r2(dz),ch:r2(Math.min(1.2,charge))});return}lastGoalShooter=p;if(FK&&p===FK.p&&!passing){if(FK.hold>0)return;if(FK.shot){fkShoot(p,FK.az,cl((pw/(p.pw||.6)-1)/.45,0,1));return}}
-if(sup&&!passing&&!SK){startSkill(p,dx,dz,pw);if(cinematic)shotCue(p);return}
-const n=Math.hypot(dx,dz)||1,f=(sup?2:1)*PACE;B.h=0;B.vh=0;B.fk=false;B.sx0=p.x;B.o=null;B.tg=null;B.sup=!!sup;B.vx=dx/n*pw*f;B.vz=dz/n*pw*f;p.cd=25;B.x=p.x+dx/n*2.2;B.z=p.z+dz/n*2.2;if(cinematic)shotCue(p);if(!passing)sfx(sup?'super':'kick',Math.min(1,.5+pw))}
+if(sup&&!passing&&!SK){startSkill(p,dx,dz,pw);shotCue(p,true,cinematic);return}
+const n=Math.hypot(dx,dz)||1,f=(sup?2:1)*PACE;B.h=0;B.vh=0;B.fk=false;B.sx0=p.x;B.o=null;B.tg=null;B.sup=!!sup;B.vx=dx/n*pw*f;B.vz=dz/n*pw*f;p.cd=25;B.x=p.x+dx/n*2.2;B.z=p.z+dz/n*2.2;if(cinematic)shotCue(p,!!sup);if(!passing)sfx(sup?'super':'kick',Math.min(1,.5+pw))}
 function pass(p,dx,dz,q,air){if(NET.role==='guest'){netSend({t:'e',a:'ps',dx:r2(dx),dz:r2(dz),qi:q?P.indexOf(q):-1,air:air?1:0});return}
  if(FK&&p===FK.p&&q){air=true;B.fkPass=tickN+50}   // pase de tiro libre: por encima de la barrera y sin que el rival lo corte al salir
  if(!q){const f=(dx||dz)?[dx,dz]:[p.fx,p.fz],n=Math.hypot(f[0],f[1])||1;let best=-9;
@@ -1406,6 +1458,7 @@ function fkStart(p,o){
  toastTo(kt,shot?'🎯 Apunta ◀ ▶ · mantén TIRO y suelta · o PASE al compañero (flecha celeste)':'Tiro libre lejano: PASE al compañero (flecha celeste)');toastTo(1-kt,'Falta cometida · ¡barrera!');
 }
 function fkShoot(p,az,c){
+ if(c>=.999)shotCue(p,true,false);
  const k=FK,bx=k.bx,bz=k.bz,tz=cl(az,-9.5,9.5),D=Math.hypot(k.gx-bx,tz-bz)||1,L=D*(.5+.5*cl(c,0,1)),T=cl(24+L,28,68),f=.997,hs=L*(1-f)/(1-Math.pow(f,T));
  B.o=null;B.tg=null;B.sup=false;B.fk=true;B.sx0=bx;B.x=bx;B.z=bz;B.vx=(k.gx-bx)/D*hs;B.vz=(tz-bz)/D*hs;B.h=.3;B.vh=GRAV*T/2;
  p.cd=25;p.skill=24;sfx('kick',1);sfx('super',1);ringFx(bx,bz,0xffd23f,4,.6);GFX.shake=Math.max(GFX.shake,.4);
@@ -2587,17 +2640,37 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    cameraTopMix=Math.min(1,cameraTopMix+dt*1.9);
    nextZoom=matchView.zoom;
   }
-  targetZoom2D=nextZoom;
-  const newZoom=cam.zoom+(targetZoom2D-cam.zoom)*(1-Math.exp(-dt*5.3));
+  const punch=shotEnvelope(dt);
+  const boost=matchView.touch ? .32 : .43;
+  targetZoom2D=nextZoom*(1+boost*punch);
+  const speed=punch>0?12:5.3;
+  const newZoom=cam.zoom+(targetZoom2D-cam.zoom)*(1-Math.exp(-dt*speed));
   if(Math.abs(newZoom-cam.zoom)>.00001){cam.zoom=newZoom;cam.updateProjectionMatrix()}
-  // Seguimiento discreto del balón, sin esconder grandes porciones de campo.
   const track=ready&&!over&&camIntroLeft===0;
   const pan=matchView.pan;
-  const tx=track?cl((B.x||0)*matchView.tracking,-pan,pan):0;
-  const tz=track?cl((B.z||0)*.10,-1.8,1.8)*.39:0;
-  const smooth=1-Math.exp(-dt*2.6);
+  let tx=track?cl((B.x||0)*matchView.tracking,-pan,pan):0;
+  let tz=track?cl((B.z||0)*.10,-1.8,1.8)*.39:0;
+  // Follow the actual zoom while it eases back out. Wind up on the striker
+  // and lead the ball on release, keeping the goal mouth in shot.
+  const focus=track&&powerLens?cl((cam.zoom/matchView.zoom-1)/boost,0,1):0;
+  if(focus>0){
+   const p=powerLens.player;
+   const follow=cl((powerLens.age-.25)/.48,0,1);
+   const x=p.x+(B.x-p.x)*follow,z=p.z+(B.z-p.z)*follow;
+   const lead=powerLens.dir*2.4;
+   const limit=Math.min(25,74-cam.right/cam.zoom);
+   tx+=(cl(x*.86+lead,-limit,limit)-tx)*focus;
+   tz+=((z-3.1-matchView.lookZ)-tz)*focus;
+  }
+  const smooth=1-Math.exp(-dt*(2.6+focus*8));
   ballCamX+=(tx-ballCamX)*smooth;
   ballCamZ+=(tz-ballCamZ)*smooth;
+  if(focus>0){
+   const halfW=cam.right/cam.zoom-3;
+   const halfD=(cam.top/cam.zoom-3)/(matchView.y/145);
+   ballCamX=cl(ballCamX,B.x-halfW,B.x+halfW);
+   ballCamZ=cl(ballCamZ,B.z-matchView.lookZ-halfD,B.z-matchView.lookZ+halfD);
+  }
   // Interpolación de posición, orientación y punto de interés.
   const mix=cameraTopMix,view=matchView;
   const aimZ=view.lookZ;
@@ -2616,10 +2689,15 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    if(p.visualTilt)p.spriteMesh.rotateZ(p.visualTilt);
   }
   lightPlayers();
-  updateCrowd(t,dt);
+
   if(conf.visible){for(let i=0;i<NC;i++){cp[i*3+1]-=.12;cp[i*3]+=Math.sin(t*.003+i)*.02}conf.geometry.attributes.position.needsUpdate=true;if(!cheer)conf.visible=false}
  }
- arena.tick(dt,t,WXc,cheer,!matchView.touch);
+ updateCrowd(t,dt);
+ const show=ready&&!over&&!camIntroLeft&&matchCountdown<0?PixelArena.matchEvent(time):null;
+ const eventName=show?({city:'Ráfaga de pétalos',volcano:'Erupción',glacier:'Aurora polar'})[stadiumMode]:'';
+ const chip=$('envChip');
+ if(chip&&chip.dataset.festival!==eventName)chip.dataset.festival=eventName;
+ arena.tick(dt,t,WXc,cheer,!matchView.touch,show);
  R.render(S,cam);
 }
 // ================= GRÁFICOS+ : sombras reales, estela y luz del balón, fuegos artificiales, marcador LED, reflectores =================
@@ -2811,8 +2889,8 @@ function dugFitSprite(s){
  if(!a||!a.ready||!a.box||u.fitted&&u.fitHeight===u.heightDm)return;
  const b=a.box,fw=a.fw,fh=a.fh,bw=Math.max(1,b.x1-b.x0+1),bh=Math.max(1,b.y1-b.y0+1);
  const metres=Math.max(.1,u.heightDm/10);
- const target=cl(2.35+1.3*Math.log2(metres+.65),2.5,4.2);
- const k=Math.min(target/bh,3.65/bw);
+ const target=cl(1.78+.52*Math.log2(metres+.65),1.84,2.57);
+ const k=Math.min(target/bh,3.01/bw);
  const geo=new THREE.PlaneGeometry(fw*k,fh*k);
  geo.translate((fw/2-(b.x0+b.x1+1)/2)*k,(b.y1+1-fh/2)*k,0);
  s.geometry.dispose();s.geometry=geo;
@@ -2826,7 +2904,7 @@ function dugSync(){
  const key=[stadiumMode,names.join('|'),cols.join('|'),ids.map(a=>a.join(',')).join('/'),SUBS.join(','),mir].join('~');
  if(key===dugKey)return;dugKey=key;
  for(const o of [...dugG.children]){dugG.remove(o);o.traverse(p=>{if(p.geometry)p.geometry.dispose();if(p.material)(Array.isArray(p.material)?p.material:[p.material]).forEach(m=>m.dispose());});}dugSprites=[];
- const zSeat=-(HZ+6.1);
+ const zSeat=-(HZ+5.58);
  [0,1].forEach(t=>{
   const cx=t?DUGX:-DUGX;
   ids[t].forEach((id,i)=>{
@@ -2835,7 +2913,7 @@ function dugSync(){
     side:THREE.DoubleSide,depthWrite:false,depthTest:true,toneMapped:false});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),mat);
    sprite.visible=anim.ready;
-   const foot=1.30,x=cx-1.95+i*3.98;
+   const foot=1.36,x=cx-1.95+i*3.86;
    sprite.position.set(x,foot,zSeat);sprite.renderOrder=4;dugG.add(sprite);dugSprites.push(sprite);
    const u=sprite.userData;u.ph=i*1.9+t*.7;u.y0=foot;u.id=id;
    u.pmdAnim=anim;u.heightDm=BENCH_H[id]||10;u.fitHeight=0;u.fitted=false;
@@ -2843,7 +2921,7 @@ function dugSync(){
     const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({
      color:0x211728,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide
     }));
-    shadow.rotation.x=-Math.PI/2;shadow.position.set(x,1.31,zSeat+.04);
+    shadow.rotation.x=-Math.PI/2;shadow.position.set(x,1.353,zSeat+.04);
     shadow.scale.set(1.45,.70,1);shadow.renderOrder=2;dugG.add(shadow);u.shadow=shadow;
    }
    getStats(id).then(st=>{if(!st.fail&&Number.isFinite(st.h)&&st.h>0)u.heightDm=st.h;}).catch(()=>{});
@@ -2950,13 +3028,13 @@ const _dv=new THREE.Vector3();
 function dugTrainerPos(){
  if(dugTr.length){const rc=R.domElement.getBoundingClientRect(),fl=typeof NETG!=='undefined'&&NETG.flip;
   dugTr.forEach(o=>{const im=o.im;if(!im.dataset.ok||!im.naturalHeight){return}
-   const cx=(o.t?DUGX:-DUGX)-5.6,z=-(HZ+6.1);
-   const foot=1.30;
-   _dv.set(cx,foot+3.6,z).project(cam);const vis=_dv.z<1;const ty=(-_dv.y*.5+.5)*rc.height;
+   const cx=(o.t?DUGX:-DUGX)-5.78,z=-(HZ+5.58);
+   const foot=1.36;
+   _dv.set(cx,foot+2.66,z).project(cam);const vis=_dv.z<1;const ty=(-_dv.y*.5+.5)*rc.height;
    _dv.set(cx,foot,z).project(cam);const by=(-_dv.y*.5+.5)*rc.height;let sx=(_dv.x*.5+.5)*rc.width;if(fl)sx=rc.width-sx;
-   const hh=by-ty,ww=hh*im.naturalWidth/im.naturalHeight;
-   if(!vis||hh<8||hh>600||ready===false&&false){im.style.display='none';return}
-   im.style.display='block';im.style.width=ww+'px';im.style.height=hh+'px';const now=performance.now(),bob=-(Math.max(0,Math.sin(now*.0042+o.t*2))*.035+(cheer>0?Math.abs(Math.sin(now*.011+o.t))*.18:0))*hh;im.style.transform='translate('+(rc.left+sx-ww/2)+'px,'+(rc.top+ty+bob)+'px)'+(fl?' scaleX(-1)':'');
+   const hh=Math.min(by-ty,(by-ty)*1.13*im.naturalHeight/im.naturalWidth),ww=hh*im.naturalWidth/im.naturalHeight;
+   if(!vis||hh<8||hh>600){im.style.display='none';return}
+   im.style.display='block';im.style.width=ww+'px';im.style.height=hh+'px';const now=performance.now(),bob=-(Math.max(0,Math.sin(now*.0042+o.t*2))*.035+(cheer>0?Math.abs(Math.sin(now*.011+o.t))*.037:0))*hh;im.style.transform='translate('+(rc.left+sx-ww/2)+'px,'+(rc.top+ty+bob)+'px)'+(fl?' scaleX(-1)':'');
   })}
 }
 {const _rr=R.render.bind(R);R.render=function(a,b){_rr(a,b);if(a===S&&b===cam)try{dugTrainerPos()}catch(e){}}}
@@ -3178,7 +3256,7 @@ toast=function(s2){_toast(s2);if(fwd())NET.evq.push(['toast',s2])};
 burst=function(c){_burst(c);if(fwd())NET.evq.push(['burst',c])};
 addDecal=function(x,z,r,l,n){_addDecal(x,z,r,l,n);if(fwd())NET.evq.push(['dec',r2(x),r2(z),r,l,n])};
 dirtBurst=function(x,z,n){_dirtBurst(x,z,n);if(fwd())NET.evq.push(['drt',r2(x),r2(z),n])};
-shotCue=function(p){_shotCue(p);if(NET.role==='host'&&NET.open)NET.evq.push(['sc',P.indexOf(p)])};
+shotCue=function(p,strong=false,cinematic=true){_shotCue(p,strong,cinematic);if(NET.role==='host'&&NET.open)NET.evq.push(['sc',P.indexOf(p),strong,cinematic])};
 tackleImpact=function(p,o){NET.inFwd++;try{_ti(p,o)}finally{NET.inFwd--}if(NET.role==='host'&&NET.open)NET.evq.push(['ti',P.indexOf(p),P.indexOf(o)])};
 setWeather=function(k,i){_setW(k,i);if(NET.role==='host'&&NET.open)NET.evq.push(['wx',k])};
 // Sonido o aviso solo para un equipo (0 = anfitrión, 1 = invitado).
@@ -3190,7 +3268,7 @@ function netEvApply(e){
   case'dec':_addDecal(e[1],e[2],e[3],e[4],e[5]);break;case'drt':_dirtBurst(e[1],e[2],e[3]);break;
   case'goalcam':if(P[e[1]])beginGoalCelebration(e[2],P[e[1]],true);break;
   case'goaljump':if(goalCelebration&&goalCelebration.jumpT<0)goalJump();break;
-  case'sc':if(P[e[1]])_shotCue(P[e[1]]);break;case'ti':if(P[e[1]]&&P[e[2]])_ti(P[e[1]],P[e[2]]);break;case'wx':_setW(e[1]);break;
+  case'sc':if(P[e[1]])_shotCue(P[e[1]],!!e[2],e[3]!==false);break;case'ti':if(P[e[1]]&&P[e[2]])_ti(P[e[1]],P[e[2]]);break;case'wx':_setW(e[1]);break;
    case'cityStormWarn':stormWarn(e[1],e[2],false);break;
    case'cityStormHit':stormImpact(e[1],e[2],false);break;
    case'sub':doSub(e[1],e[2],e[3]);renderSubs();break;
