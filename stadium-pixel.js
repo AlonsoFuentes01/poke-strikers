@@ -3,6 +3,7 @@
 (function(global){
 'use strict';
 const art='./assets/arena/';
+const plates={volcano:'jungle',city:'cerezo',glacier:'aurora'};
 const themes={
  city:{
   sprites:[[3,2,61,64],[70,4,64,62],[138,27,64,39],[221,2,33,64]],
@@ -45,7 +46,7 @@ function matchView(aspect,halfHeight,touch,forest=false){
 function cards(){
  for(const button of document.querySelectorAll('#stadiumPick [data-stadium]')){
   const id=button.dataset.stadium;
-  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+(id==='volcano'?'jungle-rim.webp':id+'-gate.webp')+'")');
+  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+plates[id]+'-rim.webp'+'")');
  }
 }
 
@@ -106,8 +107,8 @@ function entranceLift(z){
  const [a,,b]=rimProfile[i-1],[f,,g]=rimProfile[i];
  return calderaPoint(836,a+(f-a)*(-z-b)/(g-b))[1];
 }
-function calderaLedges(T,root,map,shade){
- const cliffs=batch(T,root,'Caldera',{map});
+function calderaLedges(T,root,map,shade,mode){
+ const cliffs=batch(T,root,mode==='volcano'?'Caldera':'Terrazas',{map});
  // Outermost side strips and canopy extend beyond the zoomed-out intro.
  // Neither the tunnel nor the stairs repeat on wider displays.
  const columns=[[-1064,0],[-682,173],[-320,0],[-140,136],[0,0],
@@ -124,10 +125,10 @@ function calderaLedges(T,root,map,shade){
    const a=-k*105,b=a-105;
    const sc=k%2===0?.14:0;
    cliffs.quad(calderaPoint(l,b),calderaPoint(r,b),calderaPoint(r,a),calderaPoint(l,a),
-    [0xb5d4b2,0x90b7a3,0x739f91][k],[u/1672,sc,w/1672,.14-sc]);
+    [0xb5d4b2,0x90b7a3,0x739f91][k],mode==='volcano'?[u/1672,sc,w/1672,.14-sc]:[u/1672,-(k+1)*.26,w/1672,-k*.26]);
   }
  }
- for(const {x,y,z,scale} of calderaSeats()){
+ for(const {x,y,z,scale} of calderaSeats(mode)){
   shade.block(x,y+.01,z,scale*1.31,0,.38,0x081d15);
   shade.block(x,y+.009,z+.25,scale*.86,0,.12,0x081d15);
  }
@@ -148,8 +149,37 @@ function calderaAnchor(u,v){
  const [x,y,z]=calderaPoint(u,v);
  return {x,y:y+.039,z:z+.14};
 }
-function calderaSeats(){
- return calderaGroups.flatMap((group,g)=>group.map(([u,v,slot],i)=>({
+// Locations are authored on the individual ledges, measured in atlas pixels.
+// Keep the stairwell, lanterns, flowerbeds and the two technical areas free.
+const terraceLayout={
+ city:{
+  seats:[
+   [[336,197,3],[379,201,11],[429,196,4],[477,197,6]],
+   [[1185,198,8],[1232,197,7],[1302,195,0],[1347,199,5]],
+   [[286,283,1],[333,281,13],[381,286,10]],
+   [[479,280,12],[524,284,8],[602,281,2],[651,286,7]],
+   [[1018,279,14],[1066,284,4],[1141,281,3],[1184,286,9]],
+   [[1281,283,11],[1326,280,1],[1378,284,13]]
+  ],
+  bench:[[[337,353],[426,349],[521,351],[616,353]],[[1104,352],[1195,351],[1287,349],[1378,352]]],
+  lights:[[769,220,0xffac48,2.6],[666,94,0xffcf74,1.79]]
+ },
+ glacier:{
+  seats:[
+   [[303,206,6],[355,208,11],[434,205,7],[480,206,5],[523,204,15]],
+   [[1149,205,1],[1217,208,10],[1264,205,2],[1340,208,3],[1386,204,12]],
+   [[279,287,15],[330,283,0],[376,286,2]],
+   [[473,282,3],[520,286,4],[568,284,14],[642,281,9]],
+   [[1024,285,7],[1073,281,13],[1155,284,12],[1206,281,8]],
+   [[1280,282,6],[1333,286,14],[1382,286,0]]
+  ],
+  bench:[[[327,351],[422,346],[519,349],[613,346]],[[1061,350],[1154,347],[1250,350],[1347,346]]],
+  lights:[[756,249,0xffa734,3.94],[605,103,0xffb660,3],[124,163,0x40f9ff,4.3]]
+ }
+};
+
+function calderaSeats(mode){
+ return (terraceLayout[mode]?.seats||calderaGroups).flatMap((group,g)=>group.map(([u,v,slot],i)=>({
   ...calderaAnchor(u,v),slot,row:v<245?1:0,
   scale:[.94,.81,.95,.84,.97,.88,1][(3*g+i)%7]*(v<245?.9:1),
   phase:g*3.11+i*2.47
@@ -160,44 +190,11 @@ const calderaBenches=[
  [[337,346],[424,344],[510,347],[594,345]],
  [[1127,346],[1211,345],[1295,347],[1380,344]]
 ];
-function calderaBench(team,index){
- return calderaAnchor(...calderaBenches[team][index+1]);
-}
-
-// Geometry, seats and clearances share the same coordinates. Both rows
-// stand on their own riser, behind the reserved coaching area.
-function seating(){
- const plan=[];
- for(const side of [-1,1])for(const outside of [false,true])for(const row of [0,1]){
-  const x=side*(outside?35.55:13.5),span=outside?15:16.9;
-  const z=outside?-24.54-row*1.64:-25.89-row*1.42;
-  const y=(outside?1.2:3.38)+row*1.82;
-  const seats=outside?7:8,pitch=outside?2.05:1.99;
-  plan.push({x,y,z,span,seats,pitch,side,outside,row});
- }
- return plan;
-}
-function risers(stone,theme){
- const s=theme.stone;
- for(const {x,y,z,span,seats,pitch,side,outside} of seating()){
-  const band=side<0?0xc83847:0x2d71cb;
-  const trim=side<0?0xff925d:0x7fd3fe;
-  const d=outside?1.56:1.40,near=z+d/2;
-  stone.block(x,y*.5,z,span,y,d,s[0],s[2]);
-  stone.block(x,y-.38,near,span,.55,.06,s[1],s[2]);
-  stone.block(x,y-.27,near+.045,span,.19,.08,band,trim);
-  stone.block(x,y-.11,near+.11,span+.05,.13,.14,s[2],s[4]);
-  for(let i=0;i<seats;i++){
-   const seat=x+pitch*(i-(seats-1)/2);
-   stone.block(seat,y+.045,z,pitch-.12,.09,d-.18,s[2],s[3]);
-   stone.block(seat,y+.096,z+.01,pitch*.73,.012,d*.65,s[1],s[1]);
-   stone.block(seat,y-.29,near+.1,.16,.17,.08,trim);
-  }
- }
+function calderaBench(team,index,mode){
+ return calderaAnchor(...(terraceLayout[mode]?.bench||calderaBenches)[team][index+1]);
 }
 
 function terraces(T,root,stone,shade,theme,random){
- if(theme!==themes.volcano)risers(stone,theme);
  const flags=batch(T,root,'Banderas');
  const cloth=[],s=theme.stone;
  let flagQuads=0;
@@ -206,7 +203,7 @@ function terraces(T,root,stone,shade,theme,random){
   // Narrow fabric strips with pinned hoists and free tips. The gold fleck
   // and the white chevron are woven into the moving cloth.
   for(const [px,z,top,w,h,dir] of [[4.54,-26.8,9.95,2.42,1.69,1],[22.35,-24.06,7.8,2.35,1.55,1],[27.9,-23.58,6.48,2.13,1.52,-1],[31.14,-16.9,3.75,2,1.34,1],[31.14,16.88,3.96,2,1.34,1]]){
-   if(theme===themes.volcano&&z<-19)continue;
+   if(z<-19)continue;
    const pole=px*sign;
    stone.block(pole,top*.5,z,.18,top,.20,0x382340,s[4]);
    stone.block(pole-.028,top*.5,z+.108,.07,top,.02,0xffd476);
@@ -335,7 +332,7 @@ function atmosphere(T,root,mode,props,textures,random){
   const side=i%2?1:-1,outer=i<40;
   const x=outer?side*(30.6+random()*5.4):random()*61-30.5;
   const z=outer?random()*36-18:side*(17.1+random()*5);
-  const w=(hot ? .55 : frozen ? .50 : .63)*(.58+.65*random());
+  const w=(hot ? .62 : frozen ? .54 : .68)*(.58+.65*random());
   emit(hot?3:frozen?5:0,x,z,.1,w);
  }
  for(const p of props){
@@ -348,10 +345,14 @@ function atmosphere(T,root,mode,props,textures,random){
  if(frozen){
   for(let i=0;i<22;i++)emit(4,random()*49-24.5,(i%2?1:-1)*(11+random()*6),.11,.79,.79,'glint');
  }else if(hot){
+  for(let i=0;i<26;i++){
+   const side=i%2?1:-1;
+   emit(3,side*(33.22+random()*1.95),-17.76+random()*1.36,.13,.28+random()*.18,.58,"spray");
+  }
   // Sparks rise from the peripheral falls, well clear of the HUD.
   for(let i=0;i<34;i++){
    const side=i%2?1:-1;
-   const [x,y,z]=calderaPoint(836+side*(713+random()*48),343+random()*49);
+   const [x,y,z]=calderaPoint(836+side*(731+random()*53),343+random()*49);
    emit(3,x,z+.5,y,.23+random()*.19,.47,'eject');
   }
  }else{
@@ -376,8 +377,11 @@ function atmosphere(T,root,mode,props,textures,random){
    const envelope=Math.min(1,age*7,(1-age)*6);
    if(a.kind==='bird'){
     const path=(t*.062+.64)%1;
-    x=path*107-55-(i%7)*1.93;y=18.6+Math.sin(path*10)*1.37+(i%3)*1.3;
+    x=path*107-55-(i%7)*1.93;y=12.7+Math.sin(path*10)*1.37+(i%3)*.78;
     f=(Math.floor(t*7.8)+i*3)%8;
+   }else if(a.kind==='spray'){
+    x+=(a.phase-.5)*age*2.8;z+=age*1.37;
+    y+=age*(1.-age)*4.6*a.rate;w*=envelope;h*=envelope;
    }else if(a.kind==='eject'){
     y+=age*3.8-1.5*age*age;
     x+=age*(a.phase-.5)*12;
@@ -397,7 +401,7 @@ function atmosphere(T,root,mode,props,textures,random){
     const v=Math.max(0,1-Math.abs(k-.5)*8);
     w*=v;h*=v;f=Math.floor(k*8);
    }else if(a.kind==='air'){
-    const reach=1+wind*.56;
+    const reach=1.17+wind*.56;
     const wave=Math.sin(t*2.3+ph);
     x+=(hot?wave*.46:((age-.5)*6.8+wave*.94)*reach);
     z+=(hot?-.56:1)*((age-.5)*3.5+Math.sin(ph+t*1.9)*.86);
@@ -425,7 +429,7 @@ function lightSet(mesh,part,uniforms){
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vArenaPos;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvArenaPos=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
-   '#include <common>\nvarying vec3 vArenaPos;uniform float uClock,uStage,uSun,uPart,uShow,uBeat;')
+   '#include <common>\nvarying vec3 vArenaPos;uniform float uClock,uStage,uSun,uPart,uShow,uBeat;float skyHash(vec2 p){\n vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));\n h+=dot(h,h.yzx+33.33);\n return fract((h.x+h.y)*h.z);\n}\nfloat skyNoise(vec2 p){\n vec2 i=floor(p),f=fract(p);\n f=f*f*(3.-2.*f);\n return mix(mix(skyHash(i),skyHash(i+vec2(1,0)),f.x),\n   mix(skyHash(i+vec2(0,1)),skyHash(i+vec2(1,1)),f.x),f.y);\n}\n')
    .replace('#include <color_fragment>',`#include <color_fragment>
 // The low sun catches the upper-left faces. Cool fill keeps the dark outlines.
 vec3 point=vArenaPos;
@@ -438,53 +442,68 @@ vec3 shadeTint=mix(vec3(.62,.74,.98),vec3(.72,.55,.78),warm);
 float litFace=clamp(.64-point.x*.011+point.y*.035,0.,1.);
 float pool=sin(point.x*.29+point.z*.132+sin(uClock*.45)*.34)*.5+.5;
 float albedo=max(diffuseColor.g,diffuseColor.r);
-if(uPart<1.5){
- // Soften the distant rooftops into layers of sunlit air behind the seats.
- float high=smoothstep(1.,21.,point.y);
- float haze=(.07+.19*high)*(1.-smoothstep(-33.,34.,point.x)*.58);
- float shafts=point.x+point.y*.41+sin(uClock*.23)*.61;
- float column=exp(-.024*(shafts+15.)*(shafts+15.))+.5*exp(-.075*(shafts-12.)*(shafts-12.));
- vec3 sky=mix(vec3(.59,.72,.94),vec3(.93,.47,.26),warm);
- sky=mix(sky,vec3(.62,.85,1.),frost);
- diffuseColor.rgb=mix(diffuseColor.rgb*mix(shadeTint,vec3(1.09,1.0,.95),litFace),sky,haze*sunAmount);
- diffuseColor.rgb+=sunlight*(.024+.092*high)*sunAmount*column;
- diffuseColor.rgb*=.76+.24*smoothstep(-.35,5.4,point.y);
- if(uShow>0.){
-  float pulse=.5+.5*sin(uBeat*3.3+point.x*.56);
-  float skyline=smoothstep(4.,8.,point.y);
-  if(frost>.5){
-   float band=point.y-9.-2.2*sin(point.x*.22+uBeat*1.62)-1.25*cos(point.x*.52-uBeat*1.19);
-   float ribbon=exp(-band*band*.48)+.35*exp(-.13*(band-2.8)*(band-2.8));
-   diffuseColor.rgb+=uShow*skyline*ribbon*mix(vec3(.03,.8,.40),vec3(.37,.18,.76),pulse)*(.66+.25*sin(point.x*3.1+uBeat));
-  }else{
-   diffuseColor.rgb+=uShow*skyline*mix(vec3(.19,.052,.084),vec3(.44,.071,.009),warm)*pulse;
-  }
- }
- // Recess the passage behind the teams. A second, smaller arch and the
- // stair treads disappear into cool shade beyond the sunlit threshold.
- if(abs(point.x)<3.28 && point.y<8.45 && albedo<.028){
-  vec2 cell=(floor(point.xy*10.)+.5)*.1;
-  float u=abs(cell.x),v=cell.y-(frost>.5 ? .87 : 1.);
-  float distArch=length(vec2(u,max(0.,v-3.45)));
-  float reveal=1.-smoothstep(2.64,3.31,distArch);
-  vec3 ember=mix(vec3(1.,.49,.12),vec3(.12,.72,1.),frost);
-  ember=mix(ember,vec3(1.,.19,.034),warm);
-  vec3 granite=mix(vec3(.052,.047,.113),vec3(.057,.136,.237),frost);
-  granite=mix(granite,vec3(.106,.037,.060),warm);
-  vec3 inset=granite*(.21+.44*step(1.46,distArch)+.37*step(2.46,distArch));
-  float archTrim=step(1.46,distArch)*step(distArch,1.68)+step(2.34,distArch)*step(distArch,2.5);
-  inset+=archTrim*.42*granite;
-  float steps=step(v,1.37-.38*u);
-  float lining=step(abs(1.37-v-.38*u),.10);
-  inset=mix(inset,granite*(1.36-.66*v+.44*step(.68,fract(v*3.3))),steps);
-  inset+=ember*lining*.15;
-  vec2 lamp=vec2(u-2.16,v-2.8);
-  inset+=ember*(.71+.09*sin(uClock*3.))*exp(-4.7*dot(lamp,lamp));
-  inset+=vec3(.92,.83,.5)*step(abs(lamp.x),.14)*step(abs(lamp.y),.21);
-  diffuseColor.rgb=mix(diffuseColor.rgb,inset,reveal*step(-.05,v));
- }
-}else if(uPart>3.5){
+if(uPart>3.5){
 #ifdef USE_MAP
+ if(warm<.5){
+  vec2 at=vec2(vUv.x,1.-vUv.y);
+  vec2 p=floor(point.xy*7.)/7.;
+  float breeze=uClock*.44;
+  float high=1.-smoothstep(.0,.23,at.y);
+  float sunbeam=.5+.5*sin(p.x*.32+p.y*.21-breeze+sin(p.y*.69));
+  float lamp=smoothstep(.26,.75,diffuseColor.r-diffuseColor.b)*smoothstep(.0,.065,at.y);
+  float twinkle=.65+.23*sin(uClock*2.8+p.x*.76)+.12*cos(p.x+uClock*4.);
+  if(frost>.5){
+   if(at.y<0.){
+    diffuseColor.rgb=mix(vec3(.003,.019,.13),vec3(.001,.002,.03),smoothstep(.0,.43,-at.y));
+    float star=fract(sin(dot(p,vec2(27.745,63.12)))*3432.7);
+    diffuseColor.rgb+=step(.996,star)*twinkle*vec3(.58,.78,1.);
+   }
+   float sky=high*(1.-smoothstep(.045,.18,diffuseColor.r));
+   float pulse=sin(p.x*.29+breeze)+.57*sin(.67*p.x-breeze*1.3)+1.82*skyNoise(vec2(p.x*.11,breeze*.24));
+   float arc=-at.y*17.-.4-.88*pulse;
+   float ribbon=exp(-1.47*arc*arc)+.32*exp(-.49*(arc-1.5)*(arc-1.5));
+   float silk=.67+.22*cos(p.x*3.3-breeze*2.)+.11*sin(p.x*8.+breeze*1.4);
+   diffuseColor.rgb*=vec3(.83,.92,1.)*(.87+.13*sunbeam);
+   diffuseColor.rgb+=mix(vec3(.01,.47,.34),vec3(.19,.084,.48),sunbeam)*ribbon*silk*sky*(.94+1.25*uShow);
+   diffuseColor.rgb+=vec3(.025,.18,.21)*sky*sunbeam*smoothstep(.13,.55,diffuseColor.g);
+   float icicle=smoothstep(.11,.58,diffuseColor.b-diffuseColor.r);
+   diffuseColor.rgb+=vec3(.025,.16,.24)*icicle*smoothstep(.78,1.,sunbeam)*(.58+.42*sin(p.x*4.+uClock));
+  }else{
+   if(at.y<.024){
+    vec2 uv=p*vec2(.125,.32)-vec2(breeze*.33,0.);
+    float cover=.58*skyNoise(uv)+.27*skyNoise(uv*2.36)+.15*skyNoise(uv*5.14);
+    vec3 sky=mix(vec3(.19,.69,1.),vec3(.025,.29,.84),smoothstep(.0,.38,-at.y));
+    vec3 clouds=mix(vec3(.55,.82,1.),vec3(1.,.985,.94),smoothstep(.52,.66,cover));
+    sky=mix(sky,clouds,smoothstep(.512,.538,cover));
+    float hills=.024+.098*skyNoise(p.xx*.116)+.029*skyNoise(p.xx*.62);
+    float brush=skyNoise(p*.96)*.59+skyNoise(p*3.8)*.41;
+    if(at.y> -hills)sky=mix(vec3(.095,.33,.41),vec3(.23,.62,.58),brush);
+    float crest=.010+.033*skyNoise(vec2(p.x*.39,1.52));
+    if(at.y> -crest)sky=mix(vec3(.03,.18,.11),vec3(.33,.63,.12),smoothstep(.29,.75,brush));
+    bool openSky=diffuseColor.b>diffuseColor.r*1.49&&diffuseColor.b>.6&&diffuseColor.g>.36;
+    if(at.y<0.||openSky)diffuseColor.rgb=sky;
+    if(abs(p.x)>27.){
+     float top=.13*skyNoise(vec2(p.x*.46,3.8))+.046*brush-.028;
+     float height=top*smoothstep(27.,32.,abs(p.x));
+     if(at.y> -height&&height>.003){
+      float sunSpot=.49*skyNoise(p*.84)+.31*skyNoise(p*3.64)+.20*skyHash(p);
+      vec3 cherry=mix(vec3(.42,.04,.14),vec3(1.,.33,.61),smoothstep(.20,.52,sunSpot));
+      diffuseColor.rgb=mix(cherry,vec3(1.,.86,.89),smoothstep(.52,.68,sunSpot));
+     }
+    }
+   }
+   float flower=step(diffuseColor.g*1.35,diffuseColor.r)*step(.18,diffuseColor.b);
+   float leaf=smoothstep(.08,.29,diffuseColor.g-diffuseColor.r);
+   if(at.y>.01&&abs(point.x)>21.&&flower+leaf>.5){
+    float sway=sin(.89*p.x+.68*p.y+uClock*1.6)*1.5+.74*sin(1.62*p.y+uClock*2.);
+    diffuseColor.rgb=texture2D(map,vUv+vec2(floor(sway)/1672.,0.)).rgb;
+   }
+   diffuseColor.rgb*=vec3(1.05,.97,.97)*(.79+.21*sunbeam);
+   diffuseColor.rgb+=vec3(.085,.052,.019)*sunbeam*(flower+leaf)*(.72+uShow);
+  }
+  diffuseColor.rgb*=.73+.27*uSun;
+  diffuseColor.rgb+=lamp*twinkle*vec3(.28,.083,.006);
+ }else{
  // Keep canopy texels sharp. Only the falling lava shifts with time.
  vec2 at=vec2(vUv.x,1.-vUv.y);
  float canopyHeight=smoothstep(7.1,12.8,point.y);
@@ -522,8 +541,19 @@ if(uPart<1.5){
  diffuseColor.rgb*=(1.-.37*canopyHeight)*(.84+.16*uSun)*(.93+.10*window);
  float flow=sin(point.y*5.9+point.x*1.9+uClock*5.1);
  diffuseColor.rgb+=vec3(1.,.39,.035)*glow*(.07+.13*flicker+.25*uShow+.09*waterline*flow);
+ // Falling streaks on the two rock faces dissolve into a pool of spray.
+ float cascade=waterline*smoothstep(.29,.56,diffuseColor.r);
+ float vein=skyNoise(vec2(floor(point.x*9.)*.53,point.y*1.72+uClock*5.8));
+ diffuseColor.rgb+=cascade*vec3(.34,.25,.025)*smoothstep(.49,.79,vein);
+ float fallX=point.x<0.?32.72:32.95;
+ float spread=abs(abs(point.x)-fallX);
+ float foam=1.-smoothstep(.12,.94,length(vec2(spread*.44,(1.-at.y)*13.)));
+ float splash=skyNoise(vec2(point.x*2.8,point.y*3.1-uClock*3.5));
+ float contact=foam*(.59+.41*splash);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.24,.012)+vec3(.5,.38,.09)*splash,contact);
  vec2 lamp=vec2(abs(at.x-.5)-.043,at.y-.51);
  diffuseColor.rgb+=vec3(.39,.11,.01)*exp(-dot(lamp*vec2(73.,21.),lamp*vec2(73.,21.)))*(.74+.33*flicker);
+ }
 #endif
 }else{
  float crown=smoothstep(.1,4.6,point.y);
@@ -544,12 +574,14 @@ if(uPart<1.5){
    diffuseColor.rgb+=vec3(.104,.124,.003)*shrub*glint*fleck;
    diffuseColor.rgb*=.52+.46*pool+.24*flake;
    diffuseColor.rgb+=vec3(.045,.012,.003)*(1.-shrub)*fleck;
+  }else{
+   diffuseColor.rgb*=mix(vec3(.47,.56,.65),vec3(.38,.53,.76),frost)*(.64+.36*pool);
   }
  }
 }
 `);
  };
- mat.customProgramCacheKey=()=>'arena-forest-v2';
+ mat.customProgramCacheKey=()=>'living-terraces-3';
 }
 
 // The viewer is on +Z. The morning sun comes from over the left shoulder.
@@ -621,13 +653,7 @@ function stadiumShadows(T,root,HX,GW){
    beam(m,0,n,m,3.86,n,.15);
    beam(m,3.3,n,m+2*side,3.15,n,1.22);
   }
-  for(const f of [5.3,21.6,27.9,42.6]){
-   const z=f>22?-22.3:-21.7;
-   beam(f*side,0,z,f*side,2,z,.92);
-  }
  }
- // The near parapet has a continuous shadow running behind it.
- beam(-65,.88,24.1,65,.88,24.1,2.05);
  const mesh=pen.finish();mesh.renderOrder=-4;
  return mesh;
 }
@@ -662,7 +688,10 @@ function lanterns(T,root,mode,props,textures){
    const [fx,fy,fz]=calderaPoint(side<0?120:1613,324);
    lantern(fx,fy,fz+.25,5.1,0xff6413,true);
   }
-  if(ice)lantern(side*9.24,9.27,-27.17,2.67,0xffcc76,true);
+  if(!hot)for(const [u,v,color,size] of terraceLayout[mode].lights){
+   const [x,y,z]=calderaPoint(side<0?u:1672-u,v);
+   lantern(x,y,z+.4,size,color,true);
+  }
  }
  const glow=batchLights.finish();
  glow.frustumCulled=false;glow.renderOrder=2;
@@ -687,111 +716,7 @@ function lanterns(T,root,mode,props,textures){
  };
 }
 
-// Read the existing 756 x 250 mural in sections. Each facade has its own
-// silhouette, front plane and projecting cap. The distant ridge stays back.
-function buildFront(skyline,mode){
- const hot=mode==='volcano',ice=mode==='glacier';
- const X=x=>(x-378)*76/756,Y=y=>24.5-y*24.55/250;
- const far=-31.3;
- function panel(left,right,top,bottom,z,offset,ink=0xffffff){
-  const a=X(left),b=X(right),u=Y(top)+offset,v=Y(bottom)+offset;
-  skyline.quad([a,u,z],[b,u,z],[b,v,z],[a,v,z],ink,[left/756,top/250,right/756,bottom/250]);
- }
- panel(0,756,0,250,far,-1.42);
- function section(profile,z,base=250){
-  const lift=(z+28.15)*.39;
-  for(let j=1;j<profile.length;j++){
-   const [from,y0]=profile[j-1],[to,y1]=profile[j];
-   for(let x=from;x<to;x+=3){
-    const next=Math.min(to,x+3),top=Math.round(y0+(y1-y0)*(x-from)/(to-from));
-    panel(x,next,top,base,z,lift);
-    const a=X(x),b=X(next),y=Y(top);
-    // Visible upper edges reveal the depth during the camera move.
-    skyline.quad([a,y-1.42,far],[b,y-1.42,far],[b,y+lift,z],[a,y+lift,z],0xf3d4ae,
-      [x/756,top/250,next/756,(top+2)/250]);
-   }
-  }
- }
- function pair(profile,z,base){
-  section(profile,z,base);
-  section([...profile].reverse().map(([x,y])=>[756-x,y]),z,base);
- }
- if(hot){
-  pair([[0,154],[82,154],[82,128],[159,128],[161,96],[220,96],[220,72],[269,72]],-29.92);
-  section([[262,103],[318,49],[318,42],[378,1],[438,42],[438,49],[494,103]],-29.17);
-  pair([[195,95],[244,95],[244,54],[282,54],[282,108],[314,108]],-28.59);
-  section([[308,118],[447,118]],-27.91);
- }else if(ice){
-  pair([[0,187],[124,187],[144,147],[216,147],[244,104],[282,98]],-29.97);
-  section([[266,105],[292,97],[378,9],[464,97],[490,105]],-29.18);
-  pair([[210,77],[232,42],[242,15],[252,42],[273,77]],-28.64);
-  section([[318,162],[378,123],[438,162]],-27.86);
- }else{
-  pair([[0,182],[105,183],[105,166],[175,166],[207,114],[250,114],[250,160],[298,160]],-29.93);
-  section([[282,91],[305,78],[329,42],[365,23],[390,23],[423,41],[452,79],[474,91]],-29.18);
-  pair([[246,66],[273,19],[301,66]],-28.6);
-  pair([[0,193],[85,191],[86,183],[172,183],[173,188],[215,188],[215,165],[299,165]],-28.34);
-  section([[289,162],[308,144],[345,130],[411,130],[448,144],[467,162]],-27.88);
- }
-}
-function hallDetails(T,root,mode,stone){
- const hot=mode==='volcano',ice=mode==='glacier';
- const accent=hot?0xffb643:ice?0xbdffff:0xffde78,low=hot?0x613250:ice?0x304981:0x73413e;
- const depth=-27.44;
- // Projecting courses on the jambs and an articulated arch surround.
- const archY=hot?5.74:ice?5.27:4.58;
- for(const side of [-1,1]){
-  for(let j=0;j<5;j++){
-   const h=(archY-1)/5;
-   stone.block(side*3.55,1+h*(j+.5),depth,.56,h-.035,.33,low,accent);
-   stone.block(side*3.49,1+h*(j+.5),depth+.19,.33,h-.15,.06,hot?0xc88342:ice?0x9dbef2:0xe1b783);
-  }
-  for(const y of [1.19,archY]){
-   stone.block(side*3.61,y,depth,.96,.30,.45,low,accent);
-   stone.block(side*3.61,y+.17,depth,.99,.14,.51,accent);
-  }
- }
- // A low wall breaks the mural behind the upper seats. Lanterns sit on
- // individual plinths just above its coping, never among the spectators.
- for(const side of [-1,1]){
-  const center=13.5*side,z=-27.72;
-  stone.block(center,6.36,z,16.95,2.45,.14,low,accent);
-  for(let n=0;n<8;n++){
-   const x=center+(n-3.5)*1.99;
-   stone.block(x,6.33,z+.093,1.93,2.16,.062,ice?0x335388:hot?0x352439:0x574051);
-   stone.block(x,5.66,z+.14,1.84,.21,.04,low);
-   stone.block(x,7.27,z+.14,1.84,.08,.04,low);
-  }
-  stone.block(center,7.61,z,17.08,.25,.27,low,accent);
-  stone.block(center,7.78,z,17.17,.12,.35,accent);
-  if(hot||ice){
-   const x=side*9.24;
-   stone.block(x,8.04,z,1.5,.51,.48,low,accent);
-   stone.block(x,8.34,z,2.1,.31,.65,low,accent);
-   stone.block(x,8.53,z,2.3,.13,.68,accent);
-   if(ice){
-    stone.block(x,9.27,z,.96,1.36,.4,0x293860);
-    stone.block(x,9.27,z+.23,.72,.98,.10,0xffdc68);
-    stone.block(x,9.99,z,1.38,.19,.61,0x2b3971,accent);
-   }
-  }
- }
- const crown=hot?3.04:ice?2.92:2.65;
- function pt(i,r,z){
-  const theta=i*Math.PI/17;
-  return [Math.cos(theta)*(3.21+r),archY+Math.sin(theta)*(crown+r),z];
- }
- for(let n=0;n<17;n++){
-  const z=depth+.24+(n===8 ? .16 : 0);
-  const h=n===8 ? .94 : .49;
-  stone.quad(pt(n+.02,h,z),pt(n+.98,h,z),pt(n+.98,0,z),pt(n+.02,0,z),n===8?accent:low);
-  stone.quad(pt(n+.09,h-.07,z+.014),pt(n+.91,h-.07,z+.014),pt(n+.91,.08,z+.014),pt(n+.09,.08,z+.014),
-   hot?0xf5ab4a:ice?0xcbe4ff:0xf4d8aa);
- }
-}
-
-// Local and online matches use the same scoreboard tick. No wall-clock
-// timers, network events, collisions or changes to the weather selection.
+// Stadium events follow the match clock.
 function matchEvent(ticks){
  if(ticks==null||ticks<=0)return null;
  const elapsed=(5400-ticks)/60-8;
@@ -838,7 +763,7 @@ function festival(T,root,mode,random){
     // Jets of molten rock arc from the basins, then fall outside the lines.
     const z=(i%4<2?1:-1)*(8.5+7*a.x);
     const wave=.72+.28*Math.sin(sec*4+side*dir*1.8+z*.5);
-    const x=side*(31.14+1.34*a.s+age*(a.x-.3)*4.6);
+    const x=side*(34.08+1.1*a.s+age*(a.x-.65)*3.6);
     const y=.48+4*age*(1-age)*(3.4+7.2*a.h)*wave;
     const w=(.07+.19*a.s)*scale;
     quad(k,x,y,z,w,w*(1.28+2.2*Math.abs(1-2*age)),age*.084);
@@ -881,31 +806,13 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   tex.generateMipmaps=false;SCENIC_TEXTURES.push(tex);
   return tex;
  }
- pitchMat.map=texture(hot?'jungle-turf.webp':mode+'-ground.png');
+ pitchMat.map=texture(plates[mode]+'-turf.webp');
  pitchMat.needsUpdate=true;
-
- // The entrance stays at x=0 behind the last player's starting position.
- // Mirror only the outer landscape for wide screens, never the gate.
- let gate;
- if(!hot){
-  const skyline=batch(T,root,'Portón',{map:texture(mode+'-gate.webp')});
-  function panorama(x,end,u,v){
-   const z=-28.15;
-   skyline.quad([x,24.5,z],[end,24.5,z],[end,-.05,z],[x,-.05,z],0xffffff,[u,0,v,1]);
-  }
-  buildFront(skyline,mode);
-  for(const sign of [-1,1]){
-   panorama(sign*38,sign*57,sign>0?1:0,sign>0?.75:.25);
-   panorama(sign*57,sign*76,sign>0?.75:.25,sign>0?1:0);
-  }
-  gate=skyline.finish();
- }
 
  const stone=batch(T,root,'Gradas y porterías');
  const block=stone.block;
- if(!hot)hallDetails(T,root,mode,stone);
  const shade=batch(T,root,'Sombras de contacto',{transparent:true,opacity:.38,depthWrite:false});
- if(hot)gate=calderaLedges(T,root,texture('jungle-rim.webp'),shade);
+ const gate=calderaLedges(T,root,texture(plates[mode]+'-rim.webp'),shade,mode);
  const grove=batch(T,root,'Vegetación y rocas',{map:texture('grove.png'),alphaTest:.53});
  const leaves=[];
  function prop(id,x,z,h,flip=false){
@@ -920,108 +827,29 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   for(let i=0;i<3;i++)
    shade.block(x+.12,.024,z+(i-1)*h*.075,half*(i===1?1.76:1.23),0,h*.075,theme.shadow);
  }
- // Volcanic shelves replace the benches, masonry and their ornaments.
+ // Frame the outer banks with trees and outcrops.
  for(const sign of [-1,1]){
-  const cx=sign*DUGX,team=sign<0?0xe64846:0x368ce8;
-  const trim=sign<0?0xff9670:0x7ce8ff;
-  if(!hot){
-   for(const [center,width,z,height] of [[cx,16.8,-23.78,1.3]]){
-    block(center,height*.5,z,width,height,2.7,s[0],s[2]);
-    block(center,height-.07,z+.25,width+.18,.14,2.36,s[2],s[3]);
-    for(let i=-4;i<=4;i++){
-     block(center+i*width/9,height*.46,z+1.39,width/9-.075,height*.72,.09,s[1],s[2]);
-     block(center+i*width/9,height+.02,z+.88,width/9-.06,.04,.82,s[2],s[4]);
-    }
-    block(center,height+.35,z-1.06,width,.73,.35,s[1],s[4]);
-    block(center,height+.37,z-.86,width-.18,.28,.08,team,trim);
-    shade.block(center,.022,z+1.55,width+.45,0,.85,theme.shadow);
-   }
-   // Short pennants, piers and planters leave the walk-in corridor open.
-   for(const x of [5.3,21.6,27.9,42.6]){
-    const z=x>22?-22.3:-21.7;
-    block(sign*x,.96,z,.92,1.92,.94,s[1],s[3]);
-    block(sign*x,1.93,z,1.08,.25,1.08,s[3],s[4]);
-    block(sign*x,.99,z+.49,.50,1.1,.06,team,trim);
-   }
-   for(const x of [6.6,10.1,13.65,17.2,20.25,30.5,34,37.7,41])
-    prop(2,sign*x,-20.2,1.85+random()*.42,sign>0);
-   prop(3,sign*4.64,-22.1,4.1,sign>0);
-   prop(0,sign*24.7,-23.2,6.4);
-   prop(1,sign*24,-20.9,3.8,true);
-   prop(3,sign*26.35,-20.9,3.6,sign<0);
-  }
+  const tree=i=>mode==='city'&&i%4===1?1:0;
+  const rock=ice?1:2;
   if(hot){
+   // A broken rock lip and glints straddle the edge of the two surfaces.
+   prop(2,sign*36.92,-17.48,2.53,sign<0);
+   prop(2,sign*35.37,-16.95,1.39,sign>0);
+   prop(2,sign*37.95,-15.4,1.71,sign<0);
+  }
    // Keep the waterline and the front face of the cliff unobstructed.
    // Break the far bank into staggered groups, keeping roots off the lava.
    for(let i=0;i<12;i++){
     const z=-19+i*4.42+random()*1.5;
-    prop(0,sign*(42.05+random()*1.8),z,6.9+random()*2.9,i%2===1);
-    if(i%3!==1)prop(2,sign*(39.6+random()*.4),z+2,1.63+random()*.83,i%2===0);
-    prop(0,sign*(48.3+random()*1.8),z+1.5,9+random()*3.4,sign<0);
+    prop(tree(i),sign*(42.05+random()*1.8),z,6.9+random()*2.9,i%2===1);
+    if(i%3!==1)prop(rock,sign*(39.6+random()*.4),z+2,1.63+random()*.83,i%2===0);
+    prop(tree(i+2),sign*(48.3+random()*1.8),z+1.5,9+random()*3.4,sign<0);
     prop(0,sign*(55.8+random()),z,10+random()*4.5,i%2===0);
    }
    for(let i=0;i<6;i++){
     prop(0,sign*(41.9+i*3.55),38+random()*5,6.1+random()*2.6,i%2===1);
    }
-   for(let i=0;i<6;i++)prop(0,sign*(42.9+i*4.38),54+random()*4,8.4+random()*3.2,i%2===0);
-   continue;
-  }
-  // Both touchlines are planted outside the playable rectangle, including
-  // when the camera follows the ball to a corner.
-  for(const dir of [-1,1]){
-   for(let i=0;i<4;i++){
-    const kind=i===2&&mode!=='city'?1:2;
-    prop(kind,sign*(HX+1.64),dir*(8.2+2.72*i),1.65+.31*random()+(kind===1?.54:0),i%2===1);
-   }
-   prop(3,sign*(HX+2.36),dir*17.85,3.28,sign<0);
-   prop(3,sign*(HX+4.26),dir*6.95,3.31,sign<0);
-   prop(0,sign*36.7,dir*13.25,6.2+.85*random(),sign<0);
-   prop(1,sign*35.75,dir*9.35,3.85,sign<0);
-   prop(2,sign*35.66,dir*3.2,2.67);
-   prop(1,sign*35.8,dir*17.65,4.6,true);
-   // Low side stones directly beside the net.
-   block(sign*32.98,.23,dir*3,1,.46,5.9,s[0],s[2]);
-   block(sign*32.98,.49,dir*3,1.05,.13,5.7,s[3],s[4]);
-  }
-  for(let i=0;i<10;i++){
-   prop(random()>.68?1:0,sign*(47+random()*3),-21+i*5.4,5+random()*4,sign>0);
-   prop(i%3===0?1:0,sign*(54+random()*3),-21+i*5.7,7+random()*4,sign<0);
-  }
-  for(let i=0;i<13;i++){
-   prop(2,sign*(1.4+2.86*i),HZ+5.1,1.52+random()*.41,i%2===0);
-  }
-  for(let i=0;i<11;i++){
-   const x=sign*(2.7+5.45*i),z=38+random()*4;
-   prop(random()>.64?1:0,x,z,5.5+random()*3,sign<0);
-   prop(random()>.48?1:0,x+2.7,z+6,6.6+random()*3,sign>0);
-   prop(2,x-1.2,z+9,3.5+random()*2);
-   prop(random()>.5?1:0,x+random()*2,z+17,7.2+random()*4,sign>0);
-  }
-  // Foreground stone parapet and hanging team colours.
-  for(let i=0;i<24;i++){
-   const x=sign*(1.35+2.7*i);
-   block(x,.68,25,2.7,1.36,1.6,s[0],s[1]);
-   block(x,.81,25.82,2.59,.88,.08,s[2],s[3]);
-   block(x,1.5,25,2.61,.3,1.74,s[3],s[4]);
-   if(i%4===1){
-    prop(3,x,26,3.2,sign>0);
-    block(x,.29,26.14,1.65,.56,.17,s[0],s[3]);
-   }else{
-    block(x,.91,25.92,1.9,1.03,.08,team,trim);
-    block(x,.46,25.99,1.94,.15,.08,s[4]);
-    block(x,.93,25.99,.32,.37,.08,trim);
-   }
-  }
- }
- // Stagger the nearby crowns. The near field remains clear of silhouettes
- // during both the walk-in and the lower match view.
- for(const sign of [-1,1]){
-  if(hot)continue;
-  const shapes=ice?[[0,34,33,8.4],[0,29,31,6.5],[1,24,29,4.5],[1,20,29,4.1],[0,38,28,7.4]]:
-   [[0,33,32,8],[1,27.5,31,6.6],[0,23.5,29.5,5.3],[1,18.6,29,4.1],[0,37.4,29,7.6]];
-  for(const [id,x,z,h] of shapes)prop(id,sign*x,z+(sign<0 ? .5 : 0),h,sign<0);
-  // Break the long continuous line of the low border with small clusters.
-  for(const x of [8.6,15.3,22.4,29.9])prop(2,x*sign,23.76,2.22+.32*Math.sin(x*sign),sign>0);
+   for(let i=0;i<6;i++)prop(tree(i),sign*(42.9+i*4.38),54+random()*4,8.4+random()*3.2,i%2===0);
  }
  const animateTerrace=terraces(T,root,stone,shade,theme,random);
  const plantMesh=grove.finish();
@@ -1054,7 +882,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  const walls=stone.finish();shade.finish().renderOrder=-2;nets.finish().renderOrder=1;
 
  const uniforms={uSun:{value:1},uClock:{value:0},uShow:{value:0},uBeat:{value:0},uStage:{value:hot?1:ice?2:0}};
- lightSet(gate,hot?4:1,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
+ lightSet(gate,4,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
  const animateAir=atmosphere(T,root,mode,leaves,SCENIC_TEXTURES,random);
  const act=festival(T,root,mode,random);
  const lights=lanterns(T,root,mode,leaves,SCENIC_TEXTURES);
@@ -1110,28 +938,18 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   stoneShadow.material.opacity=.10+.32*level;
   lights(time,level);
  }
- // A small light map from the same grass texture anchors actors to the
- // shadow patches. Sample on the CPU without a per-frame GPU readback.
- let irradiance=null;
- const meadow=pitchMat.map;
- function leafLight(x,z){
-  if(!hot||Math.abs(x)>30||Math.abs(z)>18||!meadow.image?.width)return 1;
-  if(irradiance===null){
-   try{
-    const c=document.createElement('canvas');c.width=60;c.height=36;
-    const q=c.getContext('2d'),img=meadow.image;
-    q.drawImage(img,img.width*50/160,img.height*14/96,img.width*60/160,img.height*36/96,0,0,60,36);
-    const data=q.getImageData(0,0,60,36).data;
-    irradiance=Float32Array.from({length:60*36},(_,i)=>Math.min(1,Math.max(.36,(data[i*4+1]-77)/120)));
-   }catch(_){irradiance=false;}
-  }
-  if(!irradiance)return 1;
-  const u=Math.min(58.999,Math.max(0,x+29.5)),v=Math.min(34.999,Math.max(0,z+17.5));
-  const i=Math.floor(u)+60*Math.floor(v),a=u%1,b=v%1;
-  return ((1-a)*irradiance[i]+a*irradiance[i+1])*(1-b)+((1-a)*irradiance[i+60]+a*irradiance[i+61])*b;
+ // Evaluate the broad shafts on players and the ball without reading pixels
+ // back from WebGL. The fine leaf pattern stays on the receiving surface.
+ function leafLight(x,z,time){
+  const t=time*(ice ? .52 : .75),across=x+15/33*z-1.66*t,along=z-15/33*x;
+  const opening=.52+.252*Math.sin(across*.33+Math.sin(along*.17+t*.39)*.86)
+    +.164*Math.sin(across*.68+along*.078+Math.sin(t*.85)*.84)
+    +.183*Math.sin(across*.129-.05*along-.48*t);
+  const b=Math.min(1,Math.max(0,(opening-.19)/.63));
+  return .33+.67*b*b*(3-2*b);
  }
  return {orient,tick,leafLight};
 
 }
-global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,seating,matchEvent,calderaSeats,calderaBench,entranceLift};
+global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,matchEvent,calderaSeats,calderaBench,entranceLift};
 })(window);

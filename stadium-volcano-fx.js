@@ -92,8 +92,8 @@ function build(opts){
  // Canales sobre la orilla de la caldera, fuera de las gradas.
  const channels=[];
  for(const side of [-1,1]){
-  channels.push({x:side*(HX+10),z:0,w:4,d:26},
-   {x:side*(HX+3.75),z:HZ+3.8,w:8,d:3},
+  channels.push({x:side*(HX+5.86),z:0,w:3.6,d:52},
+   {x:side*(HX+5.38),z:HZ+4.3,w:4.4,d:11},
    {x:side*16,z:HZ+13,w:16,d:4});
  }
  function effectMesh(frames,w,h,horizontal=true){
@@ -158,7 +158,7 @@ function build(opts){
   const free=falling.find(f=>!f.active);if(!free)return;
   free.active=true;free.time=0;
   const side=rnd()<.5?-1:1;
-  free.x=side*(HX+7.1+rnd()*4.7);
+  free.x=side*(HX+4.5+rnd()*2.45);
   free.z=(rnd()-.5)*HZ*1.8;
   free.sp.position.set(free.x,16+rnd()*4,free.z);
   const scale=1.4+rnd()*1.1;
@@ -194,7 +194,7 @@ function build(opts){
   const step=Math.min(.10,dt);
   spawnTimer-=step;
   if(spawnTimer<=0){
-   pop();spawnTimer=.85+rnd()*1.5;
+   pop();spawnTimer=.51+rnd()*1.06;
    // Un poco de vapor ambiental entre estallidos.
    if(rnd()<.26){
     const c=channels[Math.floor(rnd()*channels.length)];
