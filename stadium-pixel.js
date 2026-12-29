@@ -80,6 +80,102 @@ function batch(T,root,name,params={}){
  return {quad,block,finish};
 }
 
+// Caldera natural. Share one profile between the painted ledges and the
+// occupants. The four horizontal shelves fold back, except at the tunnel:
+// the carpet must lie level all the way from the starting lanes to the pitch.
+const calderaProfile=[
+ [0,27.05],[70,26.68],[109,24.98],
+ [155,24.93],[187,23.64],[198,23.60],[218,22.62],[232,21.92],
+ [270,21.89],[309,19.1]
+];
+function calderaPoint(u,v){
+ const i=calderaProfile.findIndex(([end],k)=>k>0&&end>=v);
+ const [a,b]=calderaProfile[i-1],[c,d]=calderaProfile[i];
+ const shelf=b+(d-b)*(v-a)/(c-a);
+ const rise=(309-v)/22;
+ const weight=Math.min(1,Math.max(0,(146-Math.abs(u-836))/56));
+ const depth=shelf+weight*(Math.min(27.05,19.1+rise/.525)-shelf);
+ return [(u-836)/22,.016+(rise-(depth-19.1)*.525)/.8511,-depth];
+}
+// Silhouette in illustration pixels. Behind this cutout the distant fortress
+// is visible during the fly-in, with perspective changing independently.
+const rim=[
+ [0,55],[25,50],[63,48],[79,53],[91,68],[113,68],[125,60],[156,61],[186,57],
+ [215,59],[236,67],[238,34],[272,29],[303,20],[368,16],[408,24],[411,13],
+ [450,9],[526,19],[532,38],[581,45],[603,41],[631,53],[650,60],[679,61],
+ [694,42],[721,26],[768,13],[794,12],[809,6],[832,4],[872,4],[900,10],
+ [927,18],[963,18],[990,30],[1014,56],[1034,59],[1048,31],[1063,23],
+ [1087,29],[1107,62],[1128,58],[1133,26],[1184,15],[1260,13],[1344,7],
+ [1407,11],[1440,17],[1443,47],[1511,52],[1555,55],[1577,68],
+ [1601,60],[1624,65],[1634,36],[1654,28],[1672,30]
+];
+function calderaLedges(T,root,map,shade){
+ const cliffs=batch(T,root,'Caldera',{map});
+ const texU=u=>Math.max(3,Math.min(1669,u))/1672;
+ const texV=v=>(v===155?174:v===187?197:v===198?204:v)/309;
+ const columns=[[-836,94],[-480,0],[-185,94],[0,0],[690,690],[746,746],[926,926],[982,982],[1672,1672],[1857,1560],[2152,1672],[2508,1560]];
+ for(let j=1;j<columns.length;j++){
+  const [l,u]=columns[j-1],[r,w]=columns[j];
+  if(l<0||l>=1672){
+   const y=l<0?55:30;
+   cliffs.quad(calderaPoint(l,y),calderaPoint(r,y),calderaPoint(r,70),calderaPoint(l,70),0xffffff,[texU(u),y/309,texU(w),70/309]);
+  }
+  for(let i=2;i<calderaProfile.length;i++){
+   const a=calderaProfile[i-1][0],b=calderaProfile[i][0];
+   cliffs.quad(calderaPoint(l,a),calderaPoint(r,a),calderaPoint(r,b),calderaPoint(l,b),
+     0xffffff,[texU(u),texV(a),texU(w),texV(b)]);
+  }
+ }
+ for(let i=1;i<rim.length;i++){
+  const [u,a]=rim[i-1],[w,b]=rim[i];
+  // Quantize the silhouette in small runs, keeping the source texels intact.
+  for(let x=u;x<w;x+=4){
+   const r=Math.min(x+4,w),y=Math.round(a+(b-a)*(x-u)/(w-u));
+   cliffs.quad(calderaPoint(x,y),calderaPoint(r,y),calderaPoint(r,70),calderaPoint(x,70),
+    0xffffff,[texU(x),y/309,texU(r),70/309]);
+  }
+ }
+ for(const {x,y,z,scale} of calderaSeats()){
+  shade.block(x,y+.006,z,scale*1.27,0,.33,0x1b0a27);
+  shade.block(x,y+.012,z+.22,scale*.84,0,.11,0x1b0a27);
+ }
+ return cliffs.finish();
+}
+// Positions are in the source illustration. Leave the stairs, crystals,
+// walk-in path and both coaching ledges clear even during a goal celebration.
+const calderaGroups=[
+ [[225,93,1],[262,89,6],[296,101,4]],
+ [[356,100,5],[397,92,9]],
+ [[488,93,12],[531,83,11],[568,88,2],[606,74,14]],
+ [[1062,103,13],[1097,115,10],[1137,120,8]],
+ [[1212,113,0],[1248,104,15],[1290,115,3]],
+ [[1374,105,7],[1415,99,12],[1451,92,6]],
+ [[218,161,8],[258,155,15]],
+ [[341,166,10],[383,162,3],[421,167,7]],
+ [[512,168,0],[556,168,13]],
+ [[1168,195,5],[1208,189,4]],
+ [[1315,184,1]],
+ [[1404,169,14],[1443,164,11],[1482,160,12]]
+];
+function calderaAnchor(u,v){
+ const [x,y,z]=calderaPoint(u,v);
+ return {x,y:y+.023,z:z+.14};
+}
+function calderaSeats(){
+ return calderaGroups.flatMap((group,g)=>group.map(([u,v,slot],i)=>({
+  ...calderaAnchor(u,v),slot,row:v<140?1:0,
+  scale:[.94,.78,.88,.85,1,.82,.97][(3*g+i)%7],
+  phase:g*3.11+i*2.47
+ })));
+}
+const calderaBenches=[
+ [[303,228],[391,228],[474,228],[548,228]],
+ [[1114,228],[1262,228],[1367,228],[1460,228]]
+];
+function calderaBench(team,index){
+ return calderaAnchor(...calderaBenches[team][index+1]);
+}
+
 // Geometry, seats and clearances share the same coordinates. Both rows
 // stand on their own riser, behind the reserved coaching area.
 function seating(){
@@ -113,7 +209,7 @@ function risers(stone,theme){
 }
 
 function terraces(T,root,stone,shade,theme,random){
- risers(stone,theme);
+ if(theme!==themes.volcano)risers(stone,theme);
  const flags=batch(T,root,'Banderas');
  const cloth=[],s=theme.stone;
  let flagQuads=0;
@@ -122,6 +218,7 @@ function terraces(T,root,stone,shade,theme,random){
   // Narrow fabric strips with pinned hoists and free tips. The gold fleck
   // and the white chevron are woven into the moving cloth.
   for(const [px,z,top,w,h,dir] of [[4.54,-26.8,9.95,2.42,1.69,1],[22.35,-24.06,7.8,2.35,1.55,1],[27.9,-23.58,6.48,2.13,1.52,-1],[31.14,-16.9,3.75,2,1.34,1],[31.14,16.88,3.96,2,1.34,1]]){
+   if(theme===themes.volcano&&z<-19)continue;
    const pole=px*sign;
    stone.block(pole,top*.5,z,.18,top,.20,0x382340,s[4]);
    stone.block(pole-.028,top*.5,z+.108,.07,top,.02,0xffd476);
@@ -266,7 +363,6 @@ function atmosphere(T,root,mode,props,textures,random){
   for(let i=0;i<38;i++)emit(3,-17.8,-27.96,22,.48,.62,'eject');
   for(const sign of [-1,1]){
    emit(2,sign*11.7,-27.94,19.3,3.22,3.34,'wall');
-   emit(2,sign*9.24,-27.57,8.51,2.65,2.98,'wall');
   }
  }else{
   for(let i=0;i<7;i++)emit(1,0,-27.6,i%2,1.52,.98,'bird');
@@ -397,6 +493,13 @@ if(uPart<1.5){
   inset+=vec3(.92,.83,.5)*step(abs(lamp.x),.14)*step(abs(lamp.y),.21);
   diffuseColor.rgb=mix(diffuseColor.rgb,inset,reveal*step(-.05,v));
  }
+}else if(uPart>3.5){
+ // Keep the ink dark. Only orange veins and crystals respond to eruptions.
+ float ember=smoothstep(.19,.71,diffuseColor.r-diffuseColor.b)*smoothstep(.08,1.8,point.y);
+ float pulse=.5+.32*sin(uClock*3.6+point.x*.62)+.18*sin(point.y*2.4-uClock*6.2);
+ float heat=.06+.14*pulse+.29*uShow;
+ diffuseColor.rgb*=mix(vec3(.68,.67,.84),vec3(1.02,1.,1.),.5*sunAmount+.5*litFace);
+ diffuseColor.rgb+=vec3(1.,.40,.043)*ember*heat;
 }else{
  float crown=smoothstep(.1,4.6,point.y);
  float falloff=clamp(.23+.57*litFace+.22*crown+.22*(pool-.5),0.,1.);
@@ -521,10 +624,12 @@ function lanterns(T,root,mode,props,textures){
  for(const side of [-1,1]){
   if(hot){
    lantern(11.7*side,20.3,-27.84,6.1,0xff6a15,true);
-   lantern(9.24*side,9.47,-27.79,4.29,0xff660c,true);
+   const [x,y,z]=calderaPoint(side<0?690:990,179);
+   lantern(x,y,z+.25,2.93,0xff730c,true);
   }
   if(ice)lantern(side*9.24,9.27,-27.17,2.67,0xffcc76,true);
  }
+ if(hot)lantern(0,2.95,-26.53,5.4,0xff6014,true);
  const glow=batchLights.finish();
  glow.frustumCulled=false;glow.renderOrder=2;
  const p=glow.geometry.attributes.position;
@@ -761,8 +866,9 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
 
  const stone=batch(T,root,'Gradas y porterías');
  const block=stone.block;
- hallDetails(T,root,mode,stone);
+ if(!hot)hallDetails(T,root,mode,stone);
  const shade=batch(T,root,'Sombras de contacto',{transparent:true,opacity:.38,depthWrite:false});
+ const caldera=hot?calderaLedges(T,root,texture('caldera.webp'),shade):null;
  const grove=batch(T,root,'Vegetación y rocas',{map:texture('grove.png'),alphaTest:.53});
  const leaves=[];
  function prop(id,x,z,h,flip=false){
@@ -776,34 +882,36 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   for(let i=0;i<3;i++)
    shade.block(x+.12,.024,z+(i-1)*h*.075,half*(i===1?1.76:1.23),0,h*.075,theme.shadow);
  }
- // The two terraces have the same seating plan for all themes.
+ // Volcanic shelves replace the benches, masonry and their ornaments.
  for(const sign of [-1,1]){
   const cx=sign*DUGX,team=sign<0?0xe64846:0x368ce8;
   const trim=sign<0?0xff9670:0x7ce8ff;
-  for(const [center,width,z,height] of [[cx,16.8,-23.78,1.3]]){
-   block(center,height*.5,z,width,height,2.7,s[0],s[2]);
-   block(center,height-.07,z+.25,width+.18,.14,2.36,s[2],s[3]);
-   for(let i=-4;i<=4;i++){
-    block(center+i*width/9,height*.46,z+1.39,width/9-.075,height*.72,.09,s[1],s[2]);
-    block(center+i*width/9,height+.02,z+.88,width/9-.06,.04,.82,s[2],s[4]);
+  if(!hot){
+   for(const [center,width,z,height] of [[cx,16.8,-23.78,1.3]]){
+    block(center,height*.5,z,width,height,2.7,s[0],s[2]);
+    block(center,height-.07,z+.25,width+.18,.14,2.36,s[2],s[3]);
+    for(let i=-4;i<=4;i++){
+     block(center+i*width/9,height*.46,z+1.39,width/9-.075,height*.72,.09,s[1],s[2]);
+     block(center+i*width/9,height+.02,z+.88,width/9-.06,.04,.82,s[2],s[4]);
+    }
+    block(center,height+.35,z-1.06,width,.73,.35,s[1],s[4]);
+    block(center,height+.37,z-.86,width-.18,.28,.08,team,trim);
+    shade.block(center,.022,z+1.55,width+.45,0,.85,theme.shadow);
    }
-   block(center,height+.35,z-1.06,width,.73,.35,s[1],s[4]);
-   block(center,height+.37,z-.86,width-.18,.28,.08,team,trim);
-   shade.block(center,.022,z+1.55,width+.45,0,.85,theme.shadow);
+   // Short pennants, piers and planters leave the walk-in corridor open.
+   for(const x of [5.3,21.6,27.9,42.6]){
+    const z=x>22?-22.3:-21.7;
+    block(sign*x,.96,z,.92,1.92,.94,s[1],s[3]);
+    block(sign*x,1.93,z,1.08,.25,1.08,s[3],s[4]);
+    block(sign*x,.99,z+.49,.50,1.1,.06,team,trim);
+   }
+   for(const x of [6.6,10.1,13.65,17.2,20.25,30.5,34,37.7,41])
+    prop(2,sign*x,-20.2,1.85+random()*.42,sign>0);
+   prop(3,sign*4.64,-22.1,4.1,sign>0);
+   prop(0,sign*24.7,-23.2,6.4);
+   prop(1,sign*24,-20.9,3.8,true);
+   prop(3,sign*26.35,-20.9,3.6,sign<0);
   }
-  // Short pennants, piers and planters leave the walk-in corridor open.
-  for(const x of [5.3,21.6,27.9,42.6]){
-   const z=x>22?-22.3:-21.7;
-   block(sign*x,.96,z,.92,1.92,.94,s[1],s[3]);
-   block(sign*x,1.93,z,1.08,.25,1.08,s[3],s[4]);
-   block(sign*x,.99,z+.49,.50,1.1,.06,team,trim);
-  }
-  for(const x of [6.6,10.1,13.65,17.2,20.25,30.5,34,37.7,41])
-   prop(2,sign*x,-20.2,1.85+random()*.42,sign>0);
-  prop(3,sign*4.64,-22.1,4.1,sign>0);
-  prop(0,sign*24.7,-23.2,6.4);
-  prop(1,sign*24,-20.9,3.8,true);
-  prop(3,sign*26.35,-20.9,3.6,sign<0);
   // Both touchlines are planted outside the playable rectangle, including
   // when the camera follows the ball to a corner.
   for(const dir of [-1,1]){
@@ -893,6 +1001,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
 
  const uniforms={uSun:{value:1},uClock:{value:0},uShow:{value:0},uBeat:{value:0},uStage:{value:hot?1:ice?2:0}};
  lightSet(gate,1,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
+ if(caldera)lightSet(caldera,4,uniforms);
  const animateAir=atmosphere(T,root,mode,leaves,SCENIC_TEXTURES,random);
  const act=festival(T,root,mode,random);
  const lights=lanterns(T,root,mode,leaves,SCENIC_TEXTURES);
@@ -950,5 +1059,5 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  }
  return {orient,tick};
 }
-global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,seating,matchEvent};
+global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,seating,matchEvent,calderaSeats,calderaBench};
 })(window);

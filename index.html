@@ -620,7 +620,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-1"></script>
-<script src="./stadium-pixel.js?v=gallery-4"></script>
+<script src="./stadium-pixel.js?v=caldera-1"></script>
 <script>
 const L={
  Kanto:{
@@ -1175,6 +1175,8 @@ const standsIds=[25,4,7,133,52,39,1,54,58,37,27,63,74,175,215,393];
 let standsRig=null;
 function arrangeStadiumCrowd(){
  if(!standsRig)return;
+ crowd=stadiumMode==='volcano'?PixelArena.calderaSeats():standsRig.defaultSeats;
+ standsRig.mesh.geometry.setDrawRange(0,crowd.length*6);
  standsRig.step=-1;
 }
 function buildCrowd(){
@@ -1204,7 +1206,8 @@ function buildCrowd(){
  const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,alphaTest:.45,toneMapped:false,fog:false});
  const mesh=new THREE.Mesh(geom,material);mesh.frustumCulled=false;mesh.name='Tribuna PMD';
  crowdG.add(mesh);
- standsRig={mesh,sheet,tex,ctx,entries,cell,cols,pos,uv,step:-1,sources:[]};
+ standsRig={mesh,sheet,tex,ctx,entries,cell,cols,pos,uv,step:-1,sources:[],defaultSeats:crowd};
+ arrangeStadiumCrowd();
 }
 function syncFans(rig){
  const {entries,cell,ctx,sheet,sources}=rig;
@@ -1244,7 +1247,8 @@ function updateCrowd(t,dt){
   // A delayed or missing species falls back to a loaded PMD animation.
   for(let n=1;!src&&n<standsIds.length;n++)src=sources[(c.slot+n*7)%standsIds.length];
   if(!src)continue;
-  const {a,r,h,W,t:top,b}=src;
+  const {a,r:radius,h:height,W,t:top,b}=src;
+  const scale=c.scale??1,r=radius*scale,h=height*scale;
   const frame=(a.frame+i)%a.frames.length;
   const left=(cell*frame+2)/sheet.width,right=left+W/sheet.width;
   const wave=Math.max(0,Math.cos(2*Math.PI*(t/7800-c.x/66-c.row*.048)))**18;
@@ -2913,15 +2917,16 @@ function dugSync(){
     side:THREE.DoubleSide,depthWrite:false,depthTest:true,toneMapped:false});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),mat);
    sprite.visible=anim.ready;
-   const foot=1.36,x=cx-1.95+i*3.86;
-   sprite.position.set(x,foot,zSeat);sprite.renderOrder=4;dugG.add(sprite);dugSprites.push(sprite);
+   const {x,y:foot,z}=stadiumMode==='volcano'?PixelArena.calderaBench(t,i):
+    {x:cx-1.95+i*3.86,y:1.36,z:zSeat};
+   sprite.position.set(x,foot,z);sprite.renderOrder=4;dugG.add(sprite);dugSprites.push(sprite);
    const u=sprite.userData;u.ph=i*1.9+t*.7;u.y0=foot;u.id=id;
    u.pmdAnim=anim;u.heightDm=BENCH_H[id]||10;u.fitHeight=0;u.fitted=false;
    {
     const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({
      color:0x211728,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide
     }));
-    shadow.rotation.x=-Math.PI/2;shadow.position.set(x,1.353,zSeat+.04);
+    shadow.rotation.x=-Math.PI/2;shadow.position.set(x,foot-.007,z+.04);
     shadow.scale.set(1.45,.70,1);shadow.renderOrder=2;dugG.add(shadow);u.shadow=shadow;
    }
    getStats(id).then(st=>{if(!st.fail&&Number.isFinite(st.h)&&st.h>0)u.heightDm=st.h;}).catch(()=>{});
@@ -3028,8 +3033,8 @@ const _dv=new THREE.Vector3();
 function dugTrainerPos(){
  if(dugTr.length){const rc=R.domElement.getBoundingClientRect(),fl=typeof NETG!=='undefined'&&NETG.flip;
   dugTr.forEach(o=>{const im=o.im;if(!im.dataset.ok||!im.naturalHeight){return}
-   const cx=(o.t?DUGX:-DUGX)-5.78,z=-(HZ+5.58);
-   const foot=1.36;
+   const {x:cx,y:foot,z}=stadiumMode==='volcano'?PixelArena.calderaBench(o.t,-1):
+    {x:(o.t?DUGX:-DUGX)-5.78,y:1.36,z:-(HZ+5.58)};
    _dv.set(cx,foot+2.66,z).project(cam);const vis=_dv.z<1;const ty=(-_dv.y*.5+.5)*rc.height;
    _dv.set(cx,foot,z).project(cam);const by=(-_dv.y*.5+.5)*rc.height;let sx=(_dv.x*.5+.5)*rc.width;if(fl)sx=rc.width-sx;
    const hh=Math.min(by-ty,(by-ty)*1.13*im.naturalHeight/im.naturalWidth),ww=hh*im.naturalWidth/im.naturalHeight;
