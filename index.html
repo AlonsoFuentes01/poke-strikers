@@ -619,7 +619,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-1"></script>
-<script src="./stadium-pixel.js?v=1"></script>
+<script src="./stadium-pixel.js?v=terraces-2"></script>
 <script>
 const L={
  Kanto:{
@@ -768,7 +768,7 @@ const cam=new THREE.OrthographicCamera(-50,50,30,-30,.1,600);
 // La cámara se acerca, conserva el partido completo y sitúa la plaza justo detrás de la cancha.
 const CAMERA_2D_POS=new THREE.Vector3(0,110,220),CAMERA_2D_LOOK=new THREE.Vector3(0,4,-2);
 const CAMERA_PLAY_POS=new THREE.Vector3(0,145,.02),CAMERA_PLAY_LOOK=new THREE.Vector3(0,0,0);
-let cameraTopMix=0;
+let cameraTopMix=0,desktopView=null;
 // Inicio con vista general. El encuadre del partido amplía los Pokémon.
 const CAM_ZOOM_GAME=1.04,CAM_ZOOM_INTRO=.64,CAM_INTRO_SECONDS=4.6;
 let targetZoom2D=CAM_ZOOM_GAME,camIntroLeft=0,stadiumEntrance=null;
@@ -860,8 +860,8 @@ function showStadiumIntro(){
  title.style.background=stadiumMode==='volcano'?'#472c3be8':stadiumMode==='glacier'?'#2a5576e8':'#243651dc';
  title.style.borderColor=stadiumMode==='volcano'?'#ffb05b':stadiumMode==='glacier'?'#b7f4ff':'#eed49b';}
  stadiumIntro.style.top='69%'; // Deja a la vista la entrada central.
- cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=CAM_ZOOM_INTRO;
- targetZoom2D=CAM_ZOOM_INTRO;cam.updateProjectionMatrix();
+ cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=desktopView?.intro??CAM_ZOOM_INTRO;
+ targetZoom2D=cam.zoom;cam.updateProjectionMatrix();
  stadiumIntro.style.display='block';stadiumIntro.style.opacity='0';
  beginPlayersEntrance();
 }
@@ -874,7 +874,16 @@ function resetCamera2D(){
 }
 function resizeCamera2D(){
  const aspect=Math.max(.4,innerWidth/Math.max(1,innerHeight)),halfHeight=Math.max(18.3,27/aspect);
+ // Usar el tipo de pantalla, no el último evento de ratón o mando.
+ desktopView=matchMedia('(pointer:coarse)').matches?null:PixelArena.desktopView(aspect,halfHeight);
  cam.left=-halfHeight*aspect;cam.right=halfHeight*aspect;cam.top=halfHeight;cam.bottom=-halfHeight;
+ if(desktopView&&ready){
+  if(camIntroLeft)cam.zoom=Math.max(desktopView.intro,cam.zoom);
+  else{
+   cam.zoom=desktopView.zoom;
+   ballCamX=Math.max(-desktopView.pan,Math.min(desktopView.pan,ballCamX));
+  }
+ }
  cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);
 }
 resetCamera2D();const rs=resizeCamera2D;addEventListener('resize',rs);rs();
@@ -987,11 +996,34 @@ if(uSnow>.001){
  wxCover=clamp((uSnow*1.3-sn*.9)*2.3,0.,1.)*(1.-tr*.85);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.87,.95),wxCover*.54);
 }
-if(inside<.5){
- // Pequeños reflejos sobre los canales y pulsos de calor en la lava.
- float wave=sin(ground.y*4.+sin(ground.x*1.9+uTime)+uTime*2.);
- float stream=uBiome==1.?step(.70,pigment.r)*step(pigment.b,.08):step(pigment.r,.09)*step(.37,pigment.b);
- diffuseColor.rgb+=stream*step(.91,wave)*vec3(.09,.07,.04);
+// Los movimientos se anclan a la cuadrícula, no a la cámara.
+float edge=max(abs(ground.x)/30.,abs(ground.y)/18.);
+float margin=smoothstep(.51,1.,edge);
+if(uBiome<.5){
+ // Ráfagas largas, con pequeñas crestas entre las matas de césped.
+ float moving=ground.x*.49+ground.y*.27+uTime*1.83;
+ float breeze=sin(moving+sin(ground.y*.5+uTime*.71)+cs*2.);
+ float lawn=step(pigment.r,pigment.g*.6)*step(pigment.b,pigment.g*.96);
+ float blades=step(.76,fract(ground.x*2.3+ground.y*3.73));
+ diffuseColor.rgb+=vec3(.026,.055,.013)*smoothstep(.65,.98,breeze)*lawn*(.26+.74*margin+.35*blades);
+}else if(uBiome<1.5){
+ // Vetas de calor bajo las losas y crestas de lava en la orilla.
+ float vein=smoothstep(.11,.34,pigment.r-pigment.b);
+ float run=sin(ground.x*1.36-ground.y*1.9+uTime*3.+sin(ground.y*.92+uTime));
+ float heat=.5+.5*sin(ground.y*.47+ground.x*.28+uTime*2.);
+ diffuseColor.rgb+=vec3(.14,.024,.003)*smoothstep(.86,1.08,edge)*heat;
+ diffuseColor.rgb+=vec3(.46,.18,.014)*vein*(.14+.66*smoothstep(.15,1.,run)+.2*heat);
+}else{
+ // El reflejo de la aurora pasa por el hielo en bandas de distinto ancho.
+ float streak=fract((ground.x+ground.y*1.37+uTime*11.5)*.009);
+ float gleam=smoothstep(.42,.51,streak)*(1.-smoothstep(.51,.54,streak));
+ gleam+=.63*smoothstep(.54,.555,streak)*(1.-smoothstep(.555,.56,streak));
+ diffuseColor.rgb+=vec3(.09,.16,.17)*gleam*(.24+margin*.56)*(1.-wxCover*.72);
+}
+if(inside<.5&&uBiome!=1.){
+ float glint=sin(ground.y*4.+sin(ground.x*1.9+uTime)+uTime*2.);
+ float stream=step(pigment.r,.09)*step(.37,pigment.b);
+ diffuseColor.rgb+=stream*step(.91,glint)*vec3(.09,.12,.12);
 }
 diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.86*inside);`)
  .replace('#include <output_fragment>',`// Conservar los colores pintados, las sombras proyectadas y los reflejos de lluvia.
@@ -1001,7 +1033,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.86*inside);`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.39,uWet*.75);roughnessFactor=mix(roughnessFactor,.22,wxPud);');
 };
 pitchMat.onBeforeCompile=wxPatch;
-pitchMat.customProgramCacheKey=()=>'pixel-ground-1';
+pitchMat.customProgramCacheKey=()=>'pixel-ground-2';
 const pitch=new THREE.Mesh(new THREE.PlaneGeometry(160,96),pitchMat);
 pitch.rotation.x=-Math.PI/2;pitch.position.z=16;S.add(pitch);
 // balón Poké
@@ -1102,18 +1134,42 @@ function crowdAnimFor(id){
  return entry;
 }
 function arrangeStadiumCrowd(){
- if(!crowd.length)return;
  const seats=[-40.5,-37,-33.5,-30,30,33.5,37,40.5];
- for(let i=0;i<crowd.length;i++){
-  const m=crowd[i];
+ crowd.forEach((m,i)=>{
   m.s.visible=i<16;
-  if(!m.s.visible)continue;
-  const row=Math.floor(i/8),ix=i%8;
-  const size=2.8,y=row?3.20:1.85,z=row?-26.1:-24.6;
+  if(!m.s.visible)return;
+  const row=Math.floor(i/8);
   m.fit=false;m.hc=2.2;
-  m.s.scale.set(size,size,1);
-  m.s.position.set(seats[ix],y,z);
-  m.by=y;m.baseY=y-size*.49;
+  m.s.scale.set(2.8,2.8,1);
+  m.baseY=row?1.84:.49;
+  m.s.position.set(seats[i%8],m.baseY+1.36,row?-26.1:-24.6);
+  m.by=m.s.position.y;
+ });
+}
+function updateCrowd(t,dt){
+ // Bancas y gradas comparten las animaciones. Avanzar una vez por especie
+ // y por fotograma, aunque el reloj marque siempre milisegundos impares.
+ for(const a of crowdAnim.values()){
+  if(!a.ready||a.frames.length<2)continue;
+  const period=cheer>0 ? .14 : .28;
+  a.elapsed+=dt;
+  if(a.elapsed>=period){
+   a.elapsed%=period;a.frame=(a.frame+1)%a.frames.length;
+   a.mat.map=a.frames[a.frame];
+  }
+ }
+ for(const c of crowd){
+  if(!c.s.visible||!c.anim.ready)continue;
+  if(!c.fit&&c.anim.box){
+   const b=c.anim.box,bh=b.y1-b.y0+1,bw=b.x1-b.x0+1;
+   const k=Math.min(c.hc/bh,2.6/bw);
+   c.s.scale.set(c.anim.fw*k,c.anim.fh*k,1);
+   c.s.position.x+=(c.anim.fw/2-(b.x0+b.x1+1)/2)*k;
+   c.by=c.baseY+(b.y1+1-c.anim.fh/2)*k+.02;c.fit=true;
+  }
+  const wave=Math.max(0,Math.cos(2*Math.PI*(t/7800-c.s.position.x/66)))**18;
+  const phase=t*(cheer>0 ? .010 : .004)*c.sp+c.ph;
+  c.s.position.y=c.by+Math.abs(Math.sin(phase))*(cheer>0 ? .44 : .085)+wave*.32;
  }
 }
 function buildCrowd(T){
@@ -2408,7 +2464,6 @@ document.querySelectorAll('#weatherPick button').forEach(b=>b.onclick=()=>{
 envApply();
 const clk=new THREE.Clock();
 function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,clk.getDelta());guestFrame(dt);envTick(dt,t);refTick(dt,t);
- arena.tick(dt,t,WXc);
  // Cámara de tiro libre: SOLO para el equipo que lo lanza (el rival conserva la cámara normal).
  const fvc=ready&&!over?fvNow():null,fkCam=!goalCelebration&&!!(fvc&&fkLoc(fvc));FKCAM=fkCam;
  if(AU.ambG)AU.ambG.gain.setTargetAtTime(ready?.03+(cheer>0?.22:0):0,AU.ctx.currentTime,.2);
@@ -2485,7 +2540,10 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    const k=Math.max(0,Math.min(1,(p-.20)/.80)),ease=k*k*(3-2*k);
    const turn=Math.max(0,Math.min(1,(p-.60)/.40));
    cameraTopMix=turn*turn*(3-2*turn);
-   nextZoom=CAM_ZOOM_INTRO+(CAM_ZOOM_GAME-CAM_ZOOM_INTRO)*ease;
+   const wide=desktopView?.intro??CAM_ZOOM_INTRO;
+   const close=desktopView?.zoom??CAM_ZOOM_GAME;
+   // En ventanas estrechas, esperar al giro antes de abrir el plano.
+   nextZoom=wide+(close-wide)*(close<wide?cameraTopMix:ease);
    const alpha=Math.max(0,Math.min(1,p/.10,(.86-p)/.15));
    stadiumIntro.style.opacity=String(alpha);
    stadiumIntro.style.transform='translate(-50%,0) scale('+(1.06-.06*ease).toFixed(3)+')';
@@ -2501,35 +2559,39 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
   // El terreno ocupa casi toda la altura visible y conserva ambas porterías.
   const maxWidthZoom=(cam.right-cam.left)/(HX*2+3);
   const maxHeightZoom=(cam.top-cam.bottom)/(HZ*2+1);
-  if(!camIntroLeft)nextZoom=Math.min(nextZoom,Math.max(.75,Math.min(maxWidthZoom,maxHeightZoom)));
+  if(!camIntroLeft)nextZoom=desktopView?desktopView.zoom:Math.min(nextZoom,Math.max(.75,Math.min(maxWidthZoom,maxHeightZoom)));
   targetZoom2D=nextZoom;
   const newZoom=cam.zoom+(targetZoom2D-cam.zoom)*(1-Math.exp(-dt*5.3));
   if(Math.abs(newZoom-cam.zoom)>.00001){cam.zoom=newZoom;cam.updateProjectionMatrix()}
   // Seguimiento discreto del balón, sin esconder grandes porciones de campo.
   const track=ready&&!over&&camIntroLeft===0;
-  const tx=track?cl((B.x||0)*.17,-4.5,4.5):0;
-  const tz=track?cl((B.z||0)*.10,-1.8,1.8):0;
+  const pan=desktopView?.pan??4.5;
+  const tx=track?cl((B.x||0)*(desktopView?.tracking??.17),-pan,pan):0;
+  const tz=track?cl((B.z||0)*.10,-1.8,1.8)*(desktopView ? .31 : 1):0;
   const smooth=1-Math.exp(-dt*2.6);
   ballCamX+=(tx-ballCamX)*smooth;
   ballCamZ+=(tz-ballCamZ)*smooth;
   // Interpolación de posición, orientación y punto de interés.
-  const mix=cameraTopMix;
-  cam.position.set(CAMERA_2D_POS.x+ballCamX,
-   CAMERA_2D_POS.y+(CAMERA_PLAY_POS.y-CAMERA_2D_POS.y)*mix,
-   CAMERA_2D_POS.z+(CAMERA_PLAY_POS.z-CAMERA_2D_POS.z)*mix+ballCamZ);
+  const mix=cameraTopMix,view=desktopView;
+  const aimZ=(view?.lookZ??CAMERA_PLAY_LOOK.z);
+  const eyeZ=view?view.z+aimZ:CAMERA_PLAY_POS.z;
+  cam.position.set(ballCamX,
+   CAMERA_2D_POS.y+((view?.y??CAMERA_PLAY_POS.y)-CAMERA_2D_POS.y)*mix,
+   CAMERA_2D_POS.z+(eyeZ-CAMERA_2D_POS.z)*mix+ballCamZ);
   cam.up.set(0,1-mix,-mix).normalize();
-  cam.lookAt(CAMERA_2D_LOOK.x+ballCamX,
+  cam.lookAt(ballCamX,
    CAMERA_2D_LOOK.y+(CAMERA_PLAY_LOOK.y-CAMERA_2D_LOOK.y)*mix,
-   CAMERA_2D_LOOK.z+(CAMERA_PLAY_LOOK.z-CAMERA_2D_LOOK.z)*mix+ballCamZ);
-  arena.orient(mix);
+   CAMERA_2D_LOOK.z+(aimZ-CAMERA_2D_LOOK.z)*mix+ballCamZ);
+  arena.orient(mix*(view?.tilt??1));
   // Las láminas de Pokémon se orientan hacia la cámara para no quedar de canto.
   for(const p of P)if(p.spriteMesh){
    p.spriteMesh.quaternion.copy(cam.quaternion);
    if(p.visualTilt)p.spriteMesh.rotateZ(p.visualTilt);
   }
-  if((t|0)%2===0)crowd.forEach(c=>{if(!c.fit&&c.anim.ready&&c.anim.box){const b=c.anim.box,bh=b.y1-b.y0+1,bw=b.x1-b.x0+1;let k=c.hc/bh;if(bw*k>2.6)k=2.6/bw;c.s.scale.set(c.anim.fw*k,c.anim.fh*k,1);c.s.position.x+=(c.anim.fw/2-(b.x0+b.x1+1)/2)*k;c.by=c.baseY+(b.y1+1-c.anim.fh/2)*k+.02;c.s.position.y=c.by;c.fit=true}c.s.position.y=c.by+Math.abs(Math.sin(t*.0033*c.sp+c.ph))*(cheer>0?.16:.035);if(c.anim.ready&&c.anim.frames.length>1&&c.anim.lastTick!==t){c.anim.lastTick=t;c.anim.elapsed+=dt;if(c.anim.elapsed>(cheer>0?.16:.29)){c.anim.elapsed=0;c.anim.frame=(c.anim.frame+1)%c.anim.frames.length;c.anim.mat.map=c.anim.frames[c.anim.frame];c.anim.mat.needsUpdate=true;}}});
+  updateCrowd(t,dt);
   if(conf.visible){for(let i=0;i<NC;i++){cp[i*3+1]-=.12;cp[i*3]+=Math.sin(t*.003+i)*.02}conf.geometry.attributes.position.needsUpdate=true;if(!cheer)conf.visible=false}
  }
+ arena.tick(dt,t,WXc,cheer,!!desktopView);
  R.render(S,cam);
 }
 // ================= GRÁFICOS+ : sombras reales, estela y luz del balón, fuegos artificiales, marcador LED, reflectores =================
