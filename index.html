@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a1230">
+<link rel="preload" href="./assets/arena/city-ground.png" as="image">
 <title>Poké Strikers · Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -617,13 +618,8 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="./city-pmd-atlas.js?v=atlas-4d3e293"></script>
-<script src="./stadium-city-pmd.js"></script>
-<script src="./stadium-volcano-fx.js?v=volcano-lava-fx-3"></script>
-<script src="./stadium-volcano-pmd.js?v=volcano-lava-fx-1"></script>
-<script src="./stadium-glacier-pmd.js?v=glacier-pmd-2"></script>
-<script src="./stadium-stage-atmosphere.js?v=stage-atmosphere-2"></script>
-<script src="./city-pmd-v3.js?v=goal-bench-intro-2"></script>
+<script src="./stadium-volcano-fx.js?v=river-1"></script>
+<script src="./stadium-pixel.js?v=1"></script>
 <script>
 const L={
  Kanto:{
@@ -766,9 +762,7 @@ function addRimShader(mat, rimColor=0x69dfff, strength=.25){
  return mat;
 }
 const S=new THREE.Scene();S.background=new THREE.Color(0x3f6f9c);S.fog=new THREE.Fog(0x3f6f9c,180,340);
-const cityG=new THREE.Group();S.add(cityG);let stadiumMode='city';
-// Escenario antiguo desinstalado: no quedan carreteras ni planos de la vieja ciudad.
-const cityFloor={visible:false,material:{map:null,color:new THREE.Color(0xffffff),needsUpdate:false}};
+const cityG=new THREE.Group();S.add(cityG);let stadiumMode='city',arena=null;
 // Cámara ortográfica con seguimiento suave y limitado del balón.
 const cam=new THREE.OrthographicCamera(-50,50,30,-30,.1,600);
 // La cámara se acerca, conserva el partido completo y sitúa la plaza justo detrás de la cancha.
@@ -865,7 +859,7 @@ function showStadiumIntro(){
  if(title){title.textContent=stadiumMode==='volcano'?'🌋 ESTADIO VOLCÁN':stadiumMode==='glacier'?'❄️ ESTADIO GLACIAR':'🏟️ ESTADIO CIUDAD';
  title.style.background=stadiumMode==='volcano'?'#472c3be8':stadiumMode==='glacier'?'#2a5576e8':'#243651dc';
  title.style.borderColor=stadiumMode==='volcano'?'#ffb05b':stadiumMode==='glacier'?'#b7f4ff':'#eed49b';}
- stadiumIntro.style.top=stadiumMode==='volcano'?'13%':stadiumMode==='glacier'?'19%':'24%';
+ stadiumIntro.style.top='69%'; // Deja a la vista la entrada central.
  cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=CAM_ZOOM_INTRO;
  targetZoom2D=CAM_ZOOM_INTRO;cam.updateProjectionMatrix();
  stadiumIntro.style.display='block';stadiumIntro.style.opacity='0';
@@ -873,7 +867,7 @@ function showStadiumIntro(){
 }
 function hideStadiumIntro(){camIntroLeft=0;stadiumIntro.style.display='none';stadiumEntrance=null;cameraTopMix=0;matchCountdownStop();setVolcanoLoading(false);}
 function resetCamera2D(){
- cameraTopMix=0;ballCamX=0;ballCamZ=0;
+ cameraTopMix=0;arena?.orient(0);ballCamX=0;ballCamZ=0;
  cam.position.copy(CAMERA_2D_POS);cam.up.set(0,1,0);cam.lookAt(CAMERA_2D_LOOK);
  cam.zoom=CAM_ZOOM_GAME;targetZoom2D=CAM_ZOOM_GAME;camIntroLeft=0;
  cam.updateProjectionMatrix();
@@ -957,60 +951,59 @@ async function loadPMDSprite(p){
   m.position.y=H2*.5;p.spOY=H2*.5;m.renderOrder=3;p.g.add(m);p.spriteMesh=m;p.spriteFallback=true;
  }
 }
-// Terreno inicial neutro. Todas las texturas PMD se pintan en stadium-city-pmd.js.
-const cv=document.createElement('canvas');cv.width=1024;cv.height=614;
-const g=cv.getContext('2d');g.fillStyle='#c9b7a6';g.fillRect(0,0,1024,614);
-const gnC=document.createElement('canvas');gnC.width=gnC.height=256;const gnq=gnC.getContext('2d');gnq.fillStyle='#808080';gnq.fillRect(0,0,256,256);
-for(let i=0;i<5200;i++){const x=Math.random()*256,y=Math.random()*256;gnq.strokeStyle=Math.random()<.5?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';gnq.lineWidth=1;gnq.beginPath();gnq.moveTo(x,y);gnq.lineTo(x+(Math.random()-.5)*2,y-2-Math.random()*4);gnq.stroke()}
-const grainT=new THREE.CanvasTexture(gnC);grainT.wrapS=grainT.wrapT=THREE.RepeatWrapping;grainT.repeat.set(40,24);grainT.anisotropy=8;
+// Una superficie continua conserva la escala entre el campo y el paisaje.
 const trC=document.createElement('canvas');trC.width=512;trC.height=308;const trq=trC.getContext('2d');const trT=new THREE.CanvasTexture(trC);trT.flipY=false;
-const pitchU={wet:{value:0},cloud:{value:0},time:{value:0},pud:{value:0},snow:{value:0},rainA:{value:0},tramp:{value:trT},wear:{value:.38}};
-const pitchMat=new THREE.MeshStandardMaterial({map:srgb(new THREE.CanvasTexture(cv)),roughness:.95});pitchMat.map.anisotropy=8;
+const pitchU={wet:{value:0},cloud:{value:0},time:{value:0},pud:{value:0},snow:{value:0},rainA:{value:0},tramp:{value:trT},wear:{value:.38},biome:{value:0},mist:{value:0}};
+const pitchMat=new THREE.MeshStandardMaterial({roughness:.95,toneMapped:false,fog:false});
 const wxPatch=sh=>{
- sh.uniforms.uWet=pitchU.wet;sh.uniforms.uCloud=pitchU.cloud;sh.uniforms.uTime=pitchU.time;sh.uniforms.uPud=pitchU.pud;sh.uniforms.uSnow=pitchU.snow;sh.uniforms.uRainA=pitchU.rainA;sh.uniforms.uTramp=pitchU.tramp;sh.uniforms.uWear=pitchU.wear;
+ sh.uniforms.uWet=pitchU.wet;sh.uniforms.uCloud=pitchU.cloud;sh.uniforms.uTime=pitchU.time;sh.uniforms.uPud=pitchU.pud;sh.uniforms.uSnow=pitchU.snow;sh.uniforms.uRainA=pitchU.rainA;sh.uniforms.uTramp=pitchU.tramp;sh.uniforms.uWear=pitchU.wear;sh.uniforms.uBiome=pitchU.biome;sh.uniforms.uMist=pitchU.mist;
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uWet,uCloud,uTime,uPud,uSnow,uRainA,uWear;uniform sampler2D uTramp;float wxCover=0.,wxPud=0.;\nfloat pH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pH(i),pH(i+vec2(1,0)),f.x),mix(pH(i+vec2(0,1)),pH(i+vec2(1,1)),f.x),f.y);}')
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uWet,uCloud,uTime,uPud,uSnow,uRainA,uWear,uBiome,uMist;uniform sampler2D uTramp;float wxCover=0.,wxPud=0.;\nfloat pH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pH(i),pH(i+vec2(1,0)),f.x),mix(pH(i+vec2(0,1)),pH(i+vec2(1,1)),f.x),f.y);}')
  .replace('#include <map_fragment>',`#include <map_fragment>
-float cs=pN(vWP.xz*.07+uTime*.03)*.6+pN(vWP.xz*.15-uTime*.02)*.4;diffuseColor.rgb*=1.0-uCloud*.38*smoothstep(.35,.7,cs);
-// Terrones, desgarros y manchas que se acumulan con el partido.
-float crease=pN(vWP.xz*1.9+12.7)*.56+pN(vWP.xz*5.4)*.44;
-float traffic=1.-smoothstep(3.,15.,abs(abs(vWP.x)-25.2));
-float sideline=1.-smoothstep(1.2,5.,abs(abs(vWP.z)-17.));
-float worn=smoothstep(.64,.77,crease)*clamp(traffic*.9+sideline*.35+.12,0.,1.)*uWear;
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.35,.23,.105)*(1.-uWet*.2),worn*.63);
-float lum0=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lum0),diffuseColor.rgb,1.25)*vec3(.72,.86,.8),uWet*.8);
-float fdist=1.0-smoothstep(22.,62.,length(vViewPosition));diffuseColor.rgb*=1.0+((pN(vWP.xz*11.)-.5)*.2+(pN(vWP.xz*34.)-.5)*.14)*fdist;
-float blade=pN(vec2(vWP.x*32.,vWP.z*58.));float mow=.5+.5*sin(vWP.x*1.2566);diffuseColor.rgb*=1.+(blade-.5)*(.12+.13*fdist)+.035*(mow-.5);
-float dew=pow(max(0.,pN(vWP.xz*21.+vec2(3.7,9.1))-.78),3.)*9.*uWet*fdist;diffuseColor.rgb+=vec3(.16,.22,.19)*dew;
-float pn=pN(vWP.xz*.3+7.3)*.65+pN(vWP.xz*.85+1.7)*.35;
-float pud=smoothstep(.55,.66,pn)*uPud;
-float sn=pN(vWP.xz*.4+3.1)*.5+pN(vWP.xz*1.3)*.32+pN(vWP.xz*4.5)*.18;
-float cov=clamp((uSnow*1.3-sn*.9)*2.3,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.86,.9),uSnow*.22*(1.-cov));
-vec2 tuv=vec2((vWP.x+30.)/60.,(vWP.z+18.)/36.);
-float tr=0.;if(tuv.x>0.&&tuv.x<1.&&tuv.y>0.&&tuv.y<1.)tr=texture2D(uTramp,tuv).a;
-// Marcas de botas persistentes sobre el césped; con nieve se convierten en huellas.
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.2,.105),clamp(tr*(.45+.35*uWear),0.,.65)*(1.-uSnow));
-cov*=1.-.62*smoothstep(.72,.9,lum0);cov*=1.-tr*.85;pud*=1.-cov;
-vec2 rc=vWP.xz*2.4,cell=floor(rc),rf=fract(rc)-.5;float ph=fract(uTime*.85+pH(cell)),rr=abs(length(rf)-ph*.48);
-float rip=smoothstep(.05,.0,rr)*(1.-ph)*uRainA*step(.25,pH(cell+3.7));
-vec3 pc=mix(vec3(.03,.05,.07),vec3(.13,.17,.22),uCloud*.5+.2);
-diffuseColor.rgb=mix(diffuseColor.rgb,pc,pud*.8);diffuseColor.rgb+=rip*pud*.22;
-vec3 sc=vec3(.85,.9,.96)*(.95+.05*pN(vWP.xz*22.));sc=mix(sc,vec3(.6,.64,.68),tr*.6);
-diffuseColor.rgb=mix(diffuseColor.rgb,sc,cov*.97);wxCover=cov;wxPud=pud;`)
- .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.32,uWet*.8);roughnessFactor=mix(roughnessFactor,.04,wxPud);roughnessFactor=mix(roughnessFactor,.88,wxCover);')
- .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.5,.58,.68)*wxCover*.2+vec3(.2,.3,.4)*wxPud*.04;');
+// El clima se cuantiza en la misma cuadrícula que la textura.
+vec2 ground=(floor(vWP.xz*8.)+.5)/8.;
+vec3 pigment=diffuseColor.rgb;
+float chalk=smoothstep(.66,.83,pigment.r)*smoothstep(.64,.79,pigment.g);
+float inside=step(abs(ground.x),30.)*step(abs(ground.y),18.);
+float cs=pN(ground*.07+uTime*.03)*.6+pN(ground*.15-uTime*.02)*.4;
+diffuseColor.rgb*=1.-uCloud*(.15+.32*smoothstep(.35,.7,cs));
+vec2 tuv=(ground+vec2(30.,18.))/vec2(60.,36.);
+float tr=texture2D(uTramp,tuv).a*inside;
+// Las huellas conservan el tono del material de la cancha.
+vec3 scuff=uBiome<.5?vec3(.17,.105,.043):(uBiome<1.5?vec3(.09,.045,.105):vec3(.06,.28,.50));
+diffuseColor.rgb=mix(diffuseColor.rgb,scuff,tr*(.33+.32*uWear)*(1.-uSnow));
+if(uWet>.001){
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.61,.75,.91),uWet);
+ float pn=pN(ground*.3+7.3)*.65+pN(ground*.85+1.7)*.35;
+ wxPud=smoothstep(.55,.66,pn)*uPud*inside;
+ vec2 rc=ground*1.4,cell=floor(rc),rf=fract(rc)-.5;
+ float ph=fract(uTime*.85+pH(cell)),rr=abs(length(rf)-ph*.48);
+ float rip=(1.-smoothstep(.0,.09,rr))*(1.-ph)*uRainA*step(.25,pH(cell+3.7));
+ vec3 pc=mix(vec3(.03,.05,.07),vec3(.13,.17,.22),uCloud*.5+.2);
+ diffuseColor.rgb=mix(diffuseColor.rgb,pc,wxPud*.66)+rip*wxPud*.24;
+}
+if(uSnow>.001){
+ float sn=pN(ground*.4+3.1)*.5+pN(ground*1.3)*.32+pN(ground*4.5)*.18;
+ wxCover=clamp((uSnow*1.3-sn*.9)*2.3,0.,1.)*(1.-tr*.85);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.87,.95),wxCover*.54);
+}
+if(inside<.5){
+ // Pequeños reflejos sobre los canales y pulsos de calor en la lava.
+ float wave=sin(ground.y*4.+sin(ground.x*1.9+uTime)+uTime*2.);
+ float stream=uBiome==1.?step(.70,pigment.r)*step(pigment.b,.08):step(pigment.r,.09)*step(.37,pigment.b);
+ diffuseColor.rgb+=stream*step(.91,wave)*vec3(.09,.07,.04);
+}
+diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.86*inside);`)
+ .replace('#include <output_fragment>',`// Conservar los colores pintados, las sombras proyectadas y los reflejos de lluvia.
+ outgoingLight=diffuseColor.rgb*.72+outgoingLight*.35;
+ outgoingLight=mix(outgoingLight,vec3(.62,.73,.84),.15*uMist);
+ #include <output_fragment>`)
+ .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.39,uWet*.75);roughnessFactor=mix(roughnessFactor,.22,wxPud);');
 };
 pitchMat.onBeforeCompile=wxPatch;
-pitchMat.customProgramCacheKey=()=>'pitch-wx';
-const pitch=new THREE.Mesh(new THREE.PlaneGeometry(HX*2,HZ*2),pitchMat);pitch.rotation.x=-Math.PI/2;S.add(pitch);
-// Mystery Dungeon · suelo distinto para cada estadio. Se pinta la misma cancha
-// (60x36 unidades), sin modificar colisiones, líneas de gol ni controles.
-// El terreno se genera exclusivamente desde stadium-city-pmd.js.
-const apC=document.createElement('canvas');apC.width=512;apC.height=512;const apQ=apC.getContext('2d');apQ.fillStyle='#c9b7a6';apQ.fillRect(0,0,512,512);
-const apron=new THREE.Mesh(new THREE.PlaneGeometry(HX*2+16,HZ*2+12+DZ),new THREE.MeshStandardMaterial({map:srgb(new THREE.CanvasTexture(apC)),color:0x9aa89a,roughness:1}));apron.rotation.x=-Math.PI/2;apron.position.set(0,-.03,-DZ/2);S.add(apron);apron.material.onBeforeCompile=wxPatch;apron.material.customProgramCacheKey=()=>'apron-wx';
-// Antiguas porterías, vallas, gradas, focos, asientos y publicidad eliminados de S.
-// Su sustitución vive exclusivamente en stadium-city-pmd.js.
+pitchMat.customProgramCacheKey=()=>'pixel-ground-1';
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(160,96),pitchMat);
+pitch.rotation.x=-Math.PI/2;pitch.position.z=16;S.add(pitch);
 // balón Poké
 const bc=document.createElement('canvas');bc.width=256;bc.height=128;const b2=bc.getContext('2d');b2.fillStyle='#e63946';b2.fillRect(0,0,256,64);b2.fillStyle='#fff';b2.fillRect(0,64,256,64);b2.fillStyle='#111';b2.fillRect(0,58,256,12);
 b2.beginPath();b2.arc(64,64,14,0,7);b2.arc(192,64,14,0,7);b2.fillStyle='#fff';b2.fill();b2.lineWidth=4;b2.stroke();
@@ -1088,7 +1081,7 @@ let crowdBuilt=false;const crowdArtwork=new Map(),crowdAnim=new Map();
 const crowdSpriteIds=[25,1,4,7,39,52,58,63,74,92,104,133,143,147,16,21,27,37,43,54,56,60,66,69,77,79,81,84,90,98,100,109,111,116,120,123,127,129,131,137,152,155,172,175,183,194,200,215,220,228,231,238,246,252,255,258,263,270,276,280,287,296,304,307,333,387,390,393,396,399,401,403,406,412,415,418,422,427,431,433,443,446,447,449,453,456];
 function crowdAnimFor(id){
  if(crowdAnim.has(id))return crowdAnim.get(id);
- const mat=new THREE.SpriteMaterial({transparent:true,alphaTest:.03,color:0xffffff,depthWrite:false});
+ const mat=new THREE.SpriteMaterial({transparent:true,alphaTest:.03,color:0xffffff,depthWrite:false,visible:false,toneMapped:false});
  const entry={mat,frames:[],frame:0,elapsed:0,ready:false};crowdAnim.set(id,entry);
  const key=String(id).padStart(4,'0');
  Promise.all([
@@ -1104,13 +1097,11 @@ function crowdAnimFor(id){
    cx.drawImage(img.image,i*fw,0,fw,fh,0,0,fw,fh);
    const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;entry.frames.push(tex);
   }
-  if(entry.frames.length){entry.mat.map=entry.frames[0];entry.mat.needsUpdate=true;entry.box=spriteBox(img.image,fw,fh,count);entry.fw=fw;entry.fh=fh;entry.ready=true;}
+  if(entry.frames.length){entry.mat.visible=true;entry.mat.map=entry.frames[0];entry.mat.needsUpdate=true;entry.box=spriteBox(img.image,fw,fh,count);entry.fw=fw;entry.fh=fh;entry.ready=true;}
  }).catch(()=>{});
  return entry;
 }
 function arrangeStadiumCrowd(){
- // EXACTAMENTE el trazado de asientos y gradas del primer estadio.
- // Volcán no usa una grada ficticia más alta ni 3 filas que flotan en aire.
  if(!crowd.length)return;
  const seats=[-40.5,-37,-33.5,-30,30,33.5,37,40.5];
  for(let i=0;i<crowd.length;i++){
@@ -1118,7 +1109,7 @@ function arrangeStadiumCrowd(){
   m.s.visible=i<16;
   if(!m.s.visible)continue;
   const row=Math.floor(i/8),ix=i%8;
-  const size=2.8,y=row?3.2:1.85,z=row?-25.4:-24.6;
+  const size=2.8,y=row?3.20:1.85,z=row?-26.1:-24.6;
   m.fit=false;m.hc=2.2;
   m.s.scale.set(size,size,1);
   m.s.position.set(seats[ix],y,z);
@@ -2058,17 +2049,21 @@ function envApply(){
  skyU.uCloud.value=stadiumMode==='space'?0:w.cloud;skyU.uDark.value=w.dark;skyU.uFlash.value=thFlash;
  const fogK=Math.min(1,w.fog+.25*Math.min(1,w.rain)+.2*w.snow);
  S.fog.color.copy(skyU.uBot.value).lerp(FOGW,w.fog*.45);S.background.copy(S.fog.color);
- S.fog.near=mixn(P.fogN||190,12,fogK);S.fog.far=mixn(P.fogF||450,140,fogK);
+ // La distancia de la cámara cambia en la entrada. La niebla debe quedar
+ // detrás del balón y del público, incluso con la cámara cenital a 145 u.
+ const focus=cam.position.length();
+ S.fog.near=focus-mixn(0,23,fogK);
+ S.fog.far=focus+mixn(280,87,fogK);
  sun.color.set(P.sun).lerp(_c1.set(0xffffff),cl2*.6);sun.intensity=P.sunI*(1-w.cloud*.5-w.dark*.4);
  if(hemiL)hemiL.intensity=P.hemi*(1-w.cloud*.15-w.dark*.45)+thFlash*1.1;
  fillLight.intensity=.5*(1-w.cloud*.3);
  R.toneMappingExposure=1.06*(P.exp||1)*(1-w.dark*.18);
- pitchU.wet.value=Math.max(wetAcc*(1-snowAcc*.5),w.wet*.12);pitchU.pud.value=cl((wetAcc-.35)*1.6,0,1);pitchU.snow.value=snowAcc*.88;pitchU.rainA.value=Math.min(1,w.rain);pitchU.cloud.value=w.cloud*(1-w.dark*.6);
+ pitchU.mist.value=w.fog;pitchU.wet.value=Math.max(wetAcc*(1-snowAcc*.5),w.wet*.12);pitchU.pud.value=cl((wetAcc-.35)*1.6,0,1);pitchU.snow.value=snowAcc*.88;pitchU.rainA.value=Math.min(1,w.rain);pitchU.cloud.value=w.cloud*(1-w.dark*.6);
  if(starsP)starsP.material.opacity=Math.max(0,(stadiumMode==='sunset'?.9:.1)*(1-w.cloud));
  const fo=Math.min(1,.3+.5*(w.dark+(stadiumMode==='sunset'?.5:0)+w.fog*.3));flares.forEach(fs=>fs.material.opacity=fo);
  rainM.visible=w.rain>.03;rainU.uAmt.value=Math.min(1,w.rain);snowM.visible=w.snow>.03;snowU.uAmt.value=Math.min(1,w.snow);
 }
-function envChipUpdate(){const e=$('envChip');if(e){const w=stadiumWeatherTitle(stadiumMode,WXk);e.textContent=w[0]+' '+w[1]+' · '+STN[stadiumMode]+(snowAcc>.08?' · ❄ nieve '+Math.round(snowAcc*100)+'%':wetAcc>.3?' · 💧 pasto mojado':'')}}
+function envChipUpdate(){const e=$('envChip');if(e){const w=stadiumWeatherTitle(stadiumMode,WXk);e.textContent=w[0]+' '+w[1]+' · '+STN[stadiumMode]+(snowAcc>.08?' · ❄ nieve '+Math.round(snowAcc*100)+'%':wetAcc>.3?' · 💧 terreno mojado':'')}}
 function setWeather(k,instant){
  const list=allowedWeather(stadiumMode);
  if(!list.includes(k))k=list[0];
@@ -2093,141 +2088,27 @@ Object.assign(ENVPAL,{
  desert:{top:0x429cd2,bot:0xffdfa6,sun:0xfff0c8,sunI:1.24,hemi:1.13,dir:[.45,.28,-1],glow:.82,fogN:190,fogF:530,exp:1.06}
 });
 Object.assign(STN,{beach:'Playa',volcano:'Volcán',arctic:'Glaciar',space:'Espacio',desert:'Desierto'});
-const BIO={anims:[],T:{value:0},fog:{value:new THREE.Color(0x88aacc)},seed:1};
-const brnd=()=>{BIO.seed=(BIO.seed*16807)%2147483647;return(BIO.seed-1)/2147483646};
-const bR=(a,b)=>a+(b-a)*brnd();
-const bQ=()=>typeof GFX==='undefined'?.7:(GFX.q>=3?1:GFX.q===2?.7:.45);
-function bioTick(dt){BIO.T.value+=Math.min(dt,.1);if(BIO.anims.length){BIO.fog.value.copy(S.fog.color);const T=BIO.T.value;for(let i=0;i<BIO.anims.length;i++)BIO.anims[i](dt,T)}}
-const GLN=`float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.03;a*=.5;}return s;}`;
-const bh2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
-const bn2=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return bh2(ix,iy)*(1-u)*(1-v)+bh2(ix+1,iy)*u*(1-v)+bh2(ix,iy+1)*(1-u)*v+bh2(ix+1,iy+1)*u*v};
-const bf2=(x,y,o=4)=>{let a=.5,s=0;for(let i=0;i<o;i++){s+=a*bn2(x,y);x*=2.03;y*=2.03;a*=.5}return s};
-const bcan=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');fn(q,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t};
-let _bGlow=null;
-const bGlow=()=>_bGlow||(_bGlow=bcan(128,128,(q)=>{const g=q.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128)}));
-const bmerge=l=>{const U=THREE.BufferGeometryUtils;return U&&U.mergeBufferGeometries?U.mergeBufferGeometries(l,false):l[0]};
-const bAdd=o=>(cityG.add(o),o);
-const _bd=new THREE.Object3D();
-function bScatter(geo,mat,list){
- const im=new THREE.InstancedMesh(geo,mat,list.length);
- list.forEach((o,i)=>{_bd.position.set(o.x,o.y,o.z);_bd.rotation.set(o.rx||0,o.ry||0,o.rz||0);_bd.scale.set(o.sx||o.s||1,o.sy||o.s||1,o.sz||o.s||1);_bd.updateMatrix();im.setMatrixAt(i,_bd.matrix)});
- im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;cityG.add(im);return im;
-}
-function bPoints(n,col,size,op,additive){
- const pos=new Float32Array(n*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
- const m=new THREE.PointsMaterial({color:col,size,map:bGlow(),transparent:true,opacity:op,depthWrite:false,blending:additive===false?THREE.NormalBlending:THREE.AdditiveBlending,sizeAttenuation:true,fog:false});
- const p=new THREE.Points(geo,m);p.frustumCulled=false;cityG.add(p);return{p,pos,n};
-}
-function bSunDisc(dir,dist,size,col,op){
- const s=new THREE.Sprite(new THREE.SpriteMaterial({map:bGlow(),color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
- s.position.set(dir[0],dir[1],dir[2]).normalize().multiplyScalar(dist);s.scale.set(size,size,1);cityG.add(s);return s;
-}
-// Cerro/montaña irregular con ruido; colorFn(y01,n) -> [r,g,b]
-function bMountain(rad,h,seg,rings,amp,colorFn,flat){
- const g=new THREE.ConeGeometry(rad,h,seg,rings,true);const p=g.attributes.position,col=[];
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),y01=(y+h/2)/h,n=bf2(x*.08+rad,z*.08+y*.05,3);
-  const k=1+(n-.5)*amp*(1-y01*.5);p.setXYZ(i,x*k,y+(n-.5)*amp*h*.12*y01,z*k);
-  const c=colorFn(y01,n);col.push(c[0],c[1],c[2]);
- }
- g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
- return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:flat!==false,roughness:.95}));
-}
-
-// Antiguos estadios temáticos y su generación 3D eliminados.
-// Recursos exclusivos de las nuevas texturas PMD. Ninguna fachada anterior permanece.
+// Los tres estadios usan el mismo trazado que el motor del partido.
 const SCENIC_TEXTURES=[];
-function disposeScenicTextures(){
- for(const t of SCENIC_TEXTURES)t.dispose();
- SCENIC_TEXTURES.length=0;
-}
-// Eliminados: dioramas V3.1, ambientStory, ciudad animada antigua, MD collage.
-// Pixel-art miniatures for the existing stadium choices. Layout untouched.
-function mdStadiumCards(){
- const palettes={
-  city:['#5aaee7','#c6e7e0','#a6c49d','#e5bb94','#b46252'],
-  classic:['#5da8e0','#d5ecdc','#74b69a','#d2b184','#38856b'],
-  sunset:['#7067a9','#efb695','#b47f88','#d7a279','#b65b56'],
-  beach:['#288fe8','#a4e6ed','#1a96bc','#eed79e','#46ad81'],
-  volcano:['#7b72a5','#efaa86','#67526d','#dc905c','#f77f3f'],
-  glacier:['#83b2d8','#e3f7fb','#9cc5dc','#bcddec','#5b9bd0'],
-  arctic:['#4b96c9','#d7f1f1','#7bb5d0','#e3f6f0','#8ecfe2'],
-  space:['#18274d','#5b6193','#343c74','#9ac7d6','#9a88dd'],
-  desert:['#4ca5db','#ffe2ad','#dba26c','#f2c489','#b77854']
- };
- for(const b of document.querySelectorAll('#stadiumPick button[data-stadium]')){
-  const mode=b.dataset.stadium,p=palettes[mode];if(!p)continue;
-  const c=document.createElement('canvas');c.width=240;c.height=116;
-  const q=c.getContext('2d');q.imageSmoothingEnabled=false;
-  const v=(x,y,w,h,col)=>{q.fillStyle=col;q.fillRect(x,y,w,h)};
-  for(let k=0;k<4;k++)v(0,k*23,240,27,p[k%2]);
-  if(mode==='space'){
-   v(0,0,240,87,p[0]);
-   for(let i=0;i<45;i++){const x=(i*37)%237,y=(i*21)%85;v(x,y,1+i%3,1+i%3,'#f8efd9')}
-   q.fillStyle=p[4];q.beginPath();q.arc(174,37,25,0,7);q.fill();
-  }else{
-   for(let i=0;i<5;i++){
-    const x=i*62-18,y=27+i%2*17;
-    v(x+6,y+6,54,8,'#97bcd8');v(x,y,49,7,'#f8fcf0');
-    v(x+12,y-8,32,13,'#fffdf1');
-   }
-  }
-  if(mode==='city'||mode==='sunset'||mode==='classic'){
-   for(let i=0;i<11;i++){
-    const x=i*25,h=29+i%4*8,y=92-h;
-    v(x-1,y-2,24,h+5,'#273e51');v(x+2,y,20,h,p[3]);
-    v(x+5,y+7,5,8,'#6bbccf');v(x+13,y+7,5,8,'#6bbccf');v(x+1,y+21,23,4,p[4]);
-   }
-  }else if(mode==='desert'){
-   for(let i=0;i<6;i++){const x=i*51-12,h=23+i%3*13;v(x,96-h,38,h,p[3]);v(x-4,95-h,46,5,p[4]);}
-  }else if(mode==='volcano'||mode==='arctic'||mode==='glacier'){
-   q.fillStyle=p[2];q.beginPath();q.moveTo(0,98);q.lineTo(125,23);q.lineTo(240,98);q.fill();
-   q.fillStyle=p[3];q.beginPath();q.moveTo(55,84);q.lineTo(125,23);q.lineTo(143,88);q.fill();
-   if(mode==='volcano'){v(117,32,11,61,'#fd883f');v(121,42,5,42,'#ffd170');}
-   else {v(117,31,16,8,'#eefcff');v(99,48,10,10,'#e6f8ff');}
-  }else if(mode==='beach'){
-   v(0,64,240,39,'#138ebc');for(let i=0;i<11;i++)v(i*24,77+i%3*7,16,2,'#c5faff');
-   v(0,97,240,18,p[3]);v(31,51,5,42,'#78573c');v(20,35,24,27,p[4]);
-  }else{
-   for(let i=0;i<8;i++){const x=i*32;v(x,71+i%2*6,30,31,p[3]);v(x+6,73,18,10,'#93cce9');}
-  }
-  v(0,98,240,18,p[2]);for(let i=0;i<14;i++)v(i*19,101+i%3,12,2,p[4]);
-  b.style.setProperty('--md-thumb','url("'+c.toDataURL('image/png')+'")');
- }
-}
-
-
-
-// Descartado el generador antiguo: Ciudad emplea solo stadium-city-pmd.js.
-// Modern illustrated stage router. All game rules, camera, controls and UI tabs unchanged.
 function buildStadium(mode='city'){
  const selected=['volcano','glacier'].includes(mode)?mode:'city';
- disposeScenicTextures();BIO.anims.length=0;cityG.clear();
- cityFloor.visible=false;stadiumMode=selected;skyM.visible=false;
- const opts={THREE,cityG,HX,HZ,GW,apron,pitchMat,SCENIC_TEXTURES};
- const stage=selected==='volcano'?window.PMD_VOLCANO.build(opts):selected==='glacier'?window.PMD_GLACIER.build(opts):window.PMD_CITY.build(opts);
- if(selected!=='city'&&window.PMD_STAGE_ATMOSPHERE){
-  const atmosphere=window.PMD_STAGE_ATMOSPHERE.build({
-   THREE,scene:stage,HX,HZ,stadium:selected,SCENIC_TEXTURES,getWeather:()=>WXk
-  });
-  const scenicTick=stage.userData.pmdTick;
-  stage.userData.pmdTick=(dt,t)=>{
-   if(scenicTick)scenicTick(dt,t);
-   atmosphere.tick(dt,t);
-  };
- }
- window.PMD_CITY.activeScene=stage;
+ if(arena&&selected===stadiumMode){syncBiomeWeather();return;}
+ // Soltar únicamente recursos que pertenecen al escenario saliente.
+ cityG.traverse(node=>{
+  if(node.geometry&&!node.isSprite)node.geometry.dispose();
+  if(node.material)node.material.dispose();
+ });
+ cityG.clear();
+ for(const texture of SCENIC_TEXTURES)texture.dispose();
+ SCENIC_TEXTURES.length=0;
+ stadiumMode=selected;skyM.visible=false;
+ pitchU.biome.value=selected==='volcano'?1:selected==='glacier'?2:0;
+ arena=PixelArena.build({THREE,cityG,mode:selected,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES});
  arrangeStadiumCrowd();
- const sky=selected==='volcano'?0x563443:selected==='glacier'?0x8fc9e7:0x75bafa;
- S.background.setHex(sky);S.fog.color.setHex(sky);
- S.fog.near=190;S.fog.far=490;
  syncBiomeWeather();envApply();envChipUpdate();
 }
-// Primera construcción: una sola escena nueva, sin geometría antigua.
 buildStadium('city');
-mdStadiumCards();
+PixelArena.cards();
 
 const DMW=1024,DMH=614,dmC=document.createElement('canvas');dmC.width=DMW;dmC.height=DMH;const dmq=dmC.getContext('2d');
 const dmT=srgb(new THREE.CanvasTexture(dmC));
@@ -2241,9 +2122,10 @@ function updateDecals(dt){
  if(!DECALS.length&&!decDrawn)return;
  dmq.clearRect(0,0,DMW,DMH);
  for(const d of DECALS){const a=Math.pow(1-(decalClock-d.t0)/d.life,1.2),cx=(d.x+HX)/(2*HX)*DMW,cy=(d.z+HZ)/(2*HZ)*DMH,r=d.r*DMW/(2*HX);
-  const gr=dmq.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,'rgba(70,48,30,'+(.8*a)+')');gr.addColorStop(.6,'rgba(86,60,36,'+(.5*a)+')');gr.addColorStop(1,'rgba(86,60,36,0)');
+  const [soil,chip,rock]=PixelArena.themes[stadiumMode].scuff;
+  const gr=dmq.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,'rgba('+soil+','+(.8*a)+')');gr.addColorStop(.6,'rgba('+soil+','+(.5*a)+')');gr.addColorStop(1,'rgba('+soil+',0)');
   dmq.fillStyle=gr;dmq.beginPath();dmq.arc(cx,cy,r,0,7);dmq.fill();
-  for(const b of d.bits){dmq.fillStyle=b.g?'rgba(38,96,44,'+(.85*a)+')':'rgba(56,40,26,'+(.9*a)+')';dmq.fillRect(cx+b.dx*r,cy+b.dy*r,b.s,b.s*.7)}}
+  for(const b of d.bits){dmq.fillStyle=b.g?'rgba('+chip+','+(.85*a)+')':'rgba('+rock+','+(.9*a)+')';dmq.fillRect(cx+b.dx*r,cy+b.dy*r,b.s,b.s*.7)}}
  dmT.needsUpdate=true;decDrawn=DECALS.length>0;
 }
 const DRT_N=100,drtP=new Float32Array(DRT_N*3),drtV=new Float32Array(DRT_N*3),drtL=new Float32Array(DRT_N),drtC=new Float32Array(DRT_N*3);let drtI=0;
@@ -2251,7 +2133,7 @@ for(let i=0;i<DRT_N;i++)drtP[i*3+1]=-50;
 const dirtPts=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(drtP,3)).setAttribute('color',new THREE.BufferAttribute(drtC,3)),new THREE.PointsMaterial({size:.32,vertexColors:true,transparent:true,depthWrite:false}));dirtPts.frustumCulled=false;S.add(dirtPts);
 function dirtBurst(x,z,n){for(let k=0;k<n;k++){const i=drtI++%DRT_N,gr=Math.random()<.45;drtP[i*3]=x+(Math.random()-.5)*1.4;drtP[i*3+1]=.15;drtP[i*3+2]=z+(Math.random()-.5)*1.4;
  drtV[i*3]=(Math.random()-.5)*8;drtV[i*3+1]=3+Math.random()*6;drtV[i*3+2]=(Math.random()-.5)*8;drtL[i]=.6+Math.random()*.6;
- const c=(snowAcc>.2&&Math.random()<snowAcc)?[.95,.97,1]:gr?[.18,.5,.2]:[.36,.24,.14];drtC[i*3]=c[0];drtC[i*3+1]=c[1];drtC[i*3+2]=c[2]}dirtPts.geometry.attributes.color.needsUpdate=true;drtAny=true}
+ const c=(snowAcc>.2&&Math.random()<snowAcc)?[.95,.97,1]:PixelArena.themes[stadiumMode].debris[gr?0:1];drtC[i*3]=c[0];drtC[i*3+1]=c[1];drtC[i*3+2]=c[2]}dirtPts.geometry.attributes.color.needsUpdate=true;drtAny=true}
 function updateDirt(dt){let any=false;
  for(let i=0;i<DRT_N;i++){if(drtL[i]<=0)continue;any=true;drtL[i]-=dt;drtV[i*3+1]-=26*dt;drtP[i*3]+=drtV[i*3]*dt;drtP[i*3+1]+=drtV[i*3+1]*dt;drtP[i*3+2]+=drtV[i*3+2]*dt;
   if(drtP[i*3+1]<.03){drtP[i*3+1]=.03;drtV[i*3]=drtV[i*3+1]=drtV[i*3+2]=0}if(drtL[i]<=0)drtP[i*3+1]=-50}
@@ -2466,7 +2348,7 @@ function stormVisualTick(dt){
 }
 function envTick(dt,t){
  if(WXk!=='storm'&&stormTarget)stormReset();
- bioTick(dt);stormVisualTick(dt);
+ stormVisualTick(dt);
  const k=1-Math.exp(-dt*.8),T=WXP[WXk];for(const key in T)WXc[key]+=(T[key]-WXc[key])*k;
  if(WXc.thunder>.5){thTimer-=dt;if(thTimer<=0){thTimer=7+Math.random()*9;thFlash=1;setTimeout(()=>sfx('thunder'),600+Math.random()*900)}}
  thFlash=Math.max(0,thFlash-dt*3.2);
@@ -2526,7 +2408,7 @@ document.querySelectorAll('#weatherPick button').forEach(b=>b.onclick=()=>{
 envApply();
 const clk=new THREE.Clock();
 function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,clk.getDelta());guestFrame(dt);envTick(dt,t);refTick(dt,t);
- if(window.PMD_CITY.activeScene&&window.PMD_CITY.activeScene.userData.pmdTick)window.PMD_CITY.activeScene.userData.pmdTick(dt,t);
+ arena.tick(dt,t,WXc);
  // Cámara de tiro libre: SOLO para el equipo que lo lanza (el rival conserva la cámara normal).
  const fvc=ready&&!over?fvNow():null,fkCam=!goalCelebration&&!!(fvc&&fkLoc(fvc));FKCAM=fkCam;
  if(AU.ambG)AU.ambG.gain.setTargetAtTime(ready?.03+(cheer>0?.22:0):0,AU.ctx.currentTime,.2);
@@ -2639,9 +2521,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
   cam.lookAt(CAMERA_2D_LOOK.x+ballCamX,
    CAMERA_2D_LOOK.y+(CAMERA_PLAY_LOOK.y-CAMERA_2D_LOOK.y)*mix,
    CAMERA_2D_LOOK.z+(CAMERA_PLAY_LOOK.z-CAMERA_2D_LOOK.z)*mix+ballCamZ);
-  // El primer plano volcánico se retira durante la transición a cenital.
-  if(window.PMD_CITY.activeScene&&window.PMD_CITY.activeScene.userData.pmdSetIntro)
-   window.PMD_CITY.activeScene.userData.pmdSetIntro(mix);
+  arena.orient(mix);
   // Las láminas de Pokémon se orientan hacia la cámara para no quedar de canto.
   for(const p of P)if(p.spriteMesh){
    p.spriteMesh.quaternion.copy(cam.quaternion);
@@ -2662,7 +2542,7 @@ R.shadowMap.type=THREE.PCFSoftShadowMap;
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;sun.shadow.radius=2.5;
 {const c=sun.shadow.camera;c.left=-46;c.right=46;c.top=34;c.bottom=-34;c.near=1;c.far=140;c.updateProjectionMatrix()}
 sun.target.position.set(0,0,0);S.add(sun.target);
-pitch.receiveShadow=true;apron.receiveShadow=true;ballM.castShadow=true;dmgM.receiveShadow=true;
+pitch.receiveShadow=true;ballM.castShadow=true;dmgM.receiveShadow=true;
 // El sprite es plano: un volumen invisible (colorWrite=false) con la silueta del Pokémon proyecta la sombra.
 const shpGeo=new THREE.SphereGeometry(1,14,10),shpMat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 function shadowProxy(p){
@@ -2778,16 +2658,15 @@ function dugTrainers(){
   dugLayer.appendChild(im);dugTr.push({im,t});
  });
 }
-// El banquillo se construye en stadium-city-pmd.js, no hay materiales heredados.
+// Suplentes con los pies apoyados sobre el primer escalón.
 const BENCH_H={130:65,95:88,208:92,321:145,131:25,54:8,55:12,121:11,120:8,74:4,75:10,76:14,139:10,140:5,141:13,129:9};
 function dugFitSprite(s){
  const u=s.userData,a=u.pmdAnim;
  if(!a||!a.ready||!a.box||u.fitted&&u.fitHeight===u.heightDm)return;
  const b=a.box,fw=a.fw,fh=a.fh,bw=Math.max(1,b.x1-b.x0+1),bh=Math.max(1,b.y1-b.y0+1);
  const metres=Math.max(.1,u.heightDm/10);
- let target=cl(2.35+1.3*Math.log2(metres+.65),2.5,5.8);
- if(u.id===130)target=Math.max(target,5.35);
- const k=Math.min(target/bh,([130,95,208,321].includes(u.id)?7.1:4.3)/bw);
+ const target=cl(2.35+1.3*Math.log2(metres+.65),2.5,4.2);
+ const k=Math.min(target/bh,3.65/bw);
  const geo=new THREE.PlaneGeometry(fw*k,fh*k);
  geo.translate((fw/2-(b.x0+b.x1+1)/2)*k,(b.y1+1-fh/2)*k,0);
  s.geometry.dispose();s.geometry=geo;
@@ -2801,24 +2680,20 @@ function dugSync(){
  const key=[stadiumMode,names.join('|'),cols.join('|'),ids.map(a=>a.join(',')).join('/'),SUBS.join(','),mir].join('~');
  if(key===dugKey)return;dugKey=key;
  for(const o of [...dugG.children]){dugG.remove(o);o.traverse(p=>{if(p.geometry)p.geometry.dispose();if(p.material)(Array.isArray(p.material)?p.material:[p.material]).forEach(m=>m.dispose());});}dugSprites=[];
- const zSeat=-(HZ+6.1),volcano=stadiumMode==='volcano',glacier=stadiumMode==='glacier',scenic=volcano||glacier;
- if(scenic){
-  const mod=volcano?window.PMD_VOLCANO:window.PMD_GLACIER;
-  if(mod&&mod.buildBench)for(const t of [0,1])mod.buildBench({THREE,dugG,cx:t?DUGX:-DUGX,zSeat,team:t,color:cols[t]});
- }
- const seats=[[-14.9,-10.5,-6.1],[12,16.4,20.8]];
+ const zSeat=-(HZ+6.1);
  [0,1].forEach(t=>{
   const cx=t?DUGX:-DUGX;
   ids[t].forEach((id,i)=>{
    const anim=crowdAnimFor(id);
    const mat=new THREE.MeshBasicMaterial({map:anim.mat.map,transparent:true,alphaTest:.045,
     side:THREE.DoubleSide,depthWrite:false,depthTest:true,toneMapped:false});
-   const sprite=new THREE.Mesh(scenic?new THREE.PlaneGeometry(3.2,3.2):new THREE.PlaneGeometry(3.25,3.25).translate(0,1.625,0),mat);
-   const foot=scenic?1.30:1.2,x=scenic?seats[t][i]:cx-1.1+i*3.05;
+   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),mat);
+   sprite.visible=anim.ready;
+   const foot=1.30,x=cx-1.95+i*3.98;
    sprite.position.set(x,foot,zSeat);sprite.renderOrder=4;dugG.add(sprite);dugSprites.push(sprite);
    const u=sprite.userData;u.ph=i*1.9+t*.7;u.y0=foot;u.id=id;
    u.pmdAnim=anim;u.heightDm=BENCH_H[id]||10;u.fitHeight=0;u.fitted=false;
-   if(scenic){
+   {
     const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({
      color:0x211728,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide
     }));
@@ -2930,7 +2805,7 @@ function dugTrainerPos(){
  if(dugTr.length){const rc=R.domElement.getBoundingClientRect(),fl=typeof NETG!=='undefined'&&NETG.flip;
   dugTr.forEach(o=>{const im=o.im;if(!im.dataset.ok||!im.naturalHeight){return}
    const cx=(o.t?DUGX:-DUGX)-5.6,z=-(HZ+6.1);
-   const foot=['volcano','glacier'].includes(stadiumMode)?1.30:.06;
+   const foot=1.30;
    _dv.set(cx,foot+3.6,z).project(cam);const vis=_dv.z<1;const ty=(-_dv.y*.5+.5)*rc.height;
    _dv.set(cx,foot,z).project(cam);const by=(-_dv.y*.5+.5)*rc.height;let sx=(_dv.x*.5+.5)*rc.width;if(fl)sx=rc.width-sx;
    const hh=by-ty,ww=hh*im.naturalWidth/im.naturalHeight;
@@ -2948,15 +2823,14 @@ function dugTick(t){
   const u=s.userData,ph=u.ph||0;
   if(u.pmdAnim&&u.pmdAnim.ready){
    if(u.pmdAnim.mat.map!==s.material.map){s.material.map=u.pmdAnim.mat.map;s.material.needsUpdate=true;}
-   if(stadiumMode!=='city')dugFitSprite(s);
+   s.visible=true;dugFitSprite(s);
   }
-  const breath=stadiumMode!=='city'?Math.sin(t*.0024+ph)*.013:0;
-  const cheerBob=stadiumMode!=='city'&&cheer>0?Math.abs(Math.sin(t*.012+ph))*.055:0;
+  const breath=Math.sin(t*.0024+ph)*.013;
+  const cheerBob=cheer>0?Math.abs(Math.sin(t*.012+ph))*.055:0;
   s.position.y=(u.y0||1.2)+Math.sin(t*.0022+ph)*.013+cheerBob;
   s.rotation.z=cheer>0?Math.sin(t*.011+ph)*.018:0;
   s.scale.set(1-breath*.35,1+breath,1);
-  if(stadiumMode!=='city')s.material.color.setHex(0xffffff);
-  else if(typeof SPT!=='undefined')s.material.color.copy(SPT);
+  s.material.color.copy(SPT);
  });
 }
 function gfxTick(dt,t){

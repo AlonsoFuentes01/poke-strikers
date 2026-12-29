@@ -1,5 +1,5 @@
 /* Poké Strikers · Estadio Volcán · Lava viva.
- * flow_loop: 8 cuadros / 6 FPS
+ * El suelo anima el flujo de lava. Este módulo añade salpicaduras y vapor.
  * bubble_pop: 8 cuadros / 12 FPS, apariciones aleatorias
  * steam_loop: 8 cuadros / 6 FPS, nace de los estallidos y respiraderos
  * Las texturas se dibujan una vez en Canvas 2D con la paleta de los sprites
@@ -28,43 +28,6 @@ function build(opts){
  const C={outline:'#30253e',rock:'#5a415a',rockHi:'#9d7888',
   dark:'#9f3448',red:'#dc4a36',orange:'#f36a2f',hot:'#ff9436',
   yellow:'#ffc45a',white:'#ffe4a1',smoke:'#a48ba8',smokeDark:'#695771'};
- function lavaFrame(frame){
-  return makeTex(128,72,(q,w,h)=>{
-   // Los bordes son roca permanente, mientras el magma de dentro se mueve.
-   box(q,0,0,w,h,C.outline);
-   box(q,2,10,w-4,h-20,C.dark);
-   for(let i=0;i<20;i++){
-    const cx=i*8-12,up=2+(i%4)*2,down=64-(i%3)*3;
-    box(q,cx,0,11,up+6,C.rock);
-    box(q,cx+2,2,8,2,C.rockHi);
-    box(q,cx,down,13,72-down,C.rock);
-    box(q,cx+2,down,9,2,C.rockHi);
-   }
-   // Bandas curvadas de magma con desplazamiento cíclico exacto.
-   // Cuatro sistemas de corriente, cada uno con grosor y velocidad distinta.
-   for(let k=0;k<5;k++){
-    const baseY=19+k*9;
-    for(let x=-3;x<w+3;x+=2){
-     const u=(x/128*TAU+frame/8*TAU);
-     const y=baseY+Math.sin(u+(k*1.34))*3+Math.sin(u*2-k*.7)*1.9;
-     box(q,x,y,3,6,k%2?C.red:C.orange);
-     box(q,x,y+1,3,2,k%2?C.hot:C.yellow);
-     if(k%3===0)box(q,x,y+2,2,1,C.white);
-    }
-   }
-   // Pequeños afloramientos que no saltan de fotograma a fotograma.
-   for(let i=0;i<13;i++){
-    const xx=(i*37+13)%124+2,yy=19+(i*13)%33;
-    circle(q,xx,yy,2+i%2,C.hot);
-    box(q,xx-1,yy-1,2,1,C.white);
-   }
-   for(const [x,y,wv] of [[21,34,12],[91,30,10],[65,45,11]]){
-    const drift=Math.sin((frame/8)*TAU+x)*2;
-    box(q,x-wv/2,y+drift,wv,3,C.red);
-    box(q,x-wv/2+2,y+drift-2,wv*.6,2,C.hot);
-   }
-  });
- }
  function bubbleFrame(n){
   return makeTex(96,96,q=>{
    if(n===7)return;
@@ -120,29 +83,18 @@ function build(opts){
    }
   });
  }
- const flowFrames=Array.from({length:8},(_,i)=>lavaFrame(i));
+
  const bubbleFrames=Array.from({length:8},(_,i)=>bubbleFrame(i));
  const steamFrames=Array.from({length:8},(_,i)=>steamFrame(i));
  const surfaceMaterial=frame=>new THREE.MeshBasicMaterial({
   map:frame,transparent:true,alphaTest:.018,side:THREE.DoubleSide,
   depthWrite:false,depthTest:true,toneMapped:false,fog:false});
- const flowParts=[];
- const channels=[
-  {x:-(HX+4.8),z:-8.5,w:6.2,d:11},
-  {x:HX+4.8,z:8.5,w:6.2,d:11},
-  {x:-(HX+4.8),z:9,w:6.2,d:11},
-  {x:HX+4.8,z:-9,w:6.2,d:11},
-  {x:-19,z:HZ+3.8,w:18,d:4.7},
-  {x:19,z:HZ+3.8,w:18,d:4.7},
-  {x:-18,z:-(HZ+4.0),w:17,d:4.3},
-  {x:18,z:-(HZ+4.0),w:17,d:4.3}
- ];
- for(let i=0;i<channels.length;i++){
-  const c=channels[i];
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(c.w,c.d),surfaceMaterial(flowFrames[i%8]));
-  mesh.rotation.x=-Math.PI/2;mesh.position.set(c.x,.055,c.z);
-  mesh.renderOrder=1;fx.add(mesh);
-  flowParts.push({mesh,offset:i%8});
+ // Canales sobre la orilla de la caldera, fuera de las gradas.
+ const channels=[];
+ for(const side of [-1,1]){
+  channels.push({x:side*(HX+10),z:0,w:4,d:26},
+   {x:side*(HX+3.75),z:HZ+3.8,w:8,d:3},
+   {x:side*16,z:HZ+13,w:16,d:4});
  }
  function effectMesh(frames,w,h,horizontal=true){
   // El vapor mira siempre hacia la cámara; se ve tanto en intro como cenital.
@@ -215,7 +167,7 @@ function build(opts){
  }
  let rockTimer=6+rnd()*5;
 
- let clock=0,elapsed=0,spawnTimer=.5,flowIndex=-1;
+ let spawnTimer=.5;
  function tick(dt,t){
   // dt está en segundos; t es el timestamp en ms del bucle del estadio.
   // Micro-erupciones detrás de las líneas de banda, nunca en el campo.
@@ -240,12 +192,7 @@ function build(opts){
   }
   if(!(dt>0))return;
   const step=Math.min(.10,dt);
-  clock+=step;elapsed+=step;spawnTimer-=step;
-  const fi=Math.floor(clock*6)%8;
-  if(fi!==flowIndex){
-   flowIndex=fi;
-   for(const p of flowParts)p.mesh.material.map=flowFrames[(fi+p.offset)%8];
-  }
+  spawnTimer-=step;
   if(spawnTimer<=0){
    pop();spawnTimer=.85+rnd()*1.5;
    // Un poco de vapor ambiental entre estallidos.
