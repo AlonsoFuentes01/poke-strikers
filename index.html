@@ -620,7 +620,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-1"></script>
-<script src="./stadium-pixel.js?v=caldera-1"></script>
+<script src="./stadium-pixel.js?v=forest-hd-2"></script>
 <script>
 const L={
  Kanto:{
@@ -812,7 +812,7 @@ function beginPlayersEntrance(){
   const fromX=side*(1.15+lane*.85),fromZ=-25.4-lane*.75;
   const entry={p,fromX,fromZ,toX:p.x,toZ:p.z,delay};
   p.x=p.px=fromX;p.z=p.pz=fromZ;p.mv=true;p.fx=0;p.fz=1;
-  p.g.position.set(fromX,0,fromZ);
+  p.g.position.set(fromX,stadiumMode==='volcano'?PixelArena.entranceLift(fromZ):0,fromZ);
   return entry;
  });
 }
@@ -876,7 +876,7 @@ function resetCamera2D(){
 function resizeCamera2D(){
  const aspect=Math.max(.4,innerWidth/Math.max(1,innerHeight)),halfHeight=Math.max(18.3,27/aspect);
  // Usar el tipo de pantalla, no el último evento de ratón o mando.
- matchView=PixelArena.matchView(aspect,halfHeight,matchMedia('(pointer:coarse)').matches);
+ matchView=PixelArena.matchView(aspect,halfHeight,matchMedia('(pointer:coarse)').matches,stadiumMode==='volcano');
  cam.left=-halfHeight*aspect;cam.right=halfHeight*aspect;cam.top=halfHeight;cam.bottom=-halfHeight;
  if(matchView&&ready){
   if(camIntroLeft)cam.zoom=Math.max(matchView.intro,cam.zoom);
@@ -1008,12 +1008,18 @@ if(uBiome<.5){
  float blades=step(.76,fract(ground.x*2.3+ground.y*3.73));
  diffuseColor.rgb+=vec3(.026,.055,.013)*smoothstep(.65,.98,breeze)*lawn*(.26+.74*margin+.35*blades);
 }else if(uBiome<1.5){
- // Vetas de calor bajo las losas y crestas de lava en la orilla.
- float vein=smoothstep(.11,.34,pigment.r-pigment.b);
- float run=sin(ground.x*1.36-ground.y*1.9+uTime*3.+sin(ground.y*.92+uTime));
- float heat=.5+.5*sin(ground.y*.47+ground.x*.28+uTime*2.);
- diffuseColor.rgb+=vec3(.14,.024,.003)*smoothstep(.86,1.08,edge)*heat;
- diffuseColor.rgb+=vec3(.46,.18,.014)*vein*(.14+.66*smoothstep(.15,1.,run)+.2*heat);
+ // Moss, warm leaf tips and projected foliage. World coordinates keep the
+ // leaf shadows attached to the turf under the tracking and shot cameras.
+ float lawn=smoothstep(.045,.14,pigment.g-pigment.b)*step(pigment.r*.89,pigment.g);
+ float canopyPhase=ground.x*.39+ground.y*.54+uTime*1.32;
+ float blade=sin(ground.x*2.7+sin(ground.y*2.1+uTime*.8)+canopyPhase);
+ float sunHole=smoothstep(.29,.72,pN(ground*.40+vec2(sin(uTime*.46)*.16,0.)));
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.67,.96,.98),lawn);
+ diffuseColor.rgb+=vec3(.040,.060,.005)*lawn*sunHole*smoothstep(.79,1.,blade);
+ // Molten channels sit outside the pitch. Animate the orange texels only.
+ float lava=smoothstep(.14,.49,pigment.r-pigment.g)*smoothstep(.21,.54,pigment.r)*(1.-inside);
+ float flow=sin(ground.x*1.9+ground.y*2.06+uTime*3.1+sin(ground.x*.63-uTime));
+ diffuseColor.rgb+=vec3(.25,.081,.003)*lava*(.48+.43*flow);
 }else{
  // El reflejo de la aurora pasa por el hielo en bandas de distinto ancho.
  float streak=fract((ground.x+ground.y*1.37+uTime*11.5)*.009);
@@ -1040,9 +1046,9 @@ float band=lightXZ.x+drift;
 float rays=exp(-pow(abs((band+13.)*.146),2.))+.48*exp(-pow(abs((band-10.)*.21),2.));
 float sunlit=clamp(.49+.44*patches+.36*rays-.29*ground.x/31.-shore*(.26+.38*canopy),0.,1.);
 float shade=(1.-sunlit)*cloudLight;
-vec3 shadowColor=uBiome<.5?vec3(.36,.56,.86):uBiome<1.5?vec3(.56,.43,.72):vec3(.36,.55,.88);
-vec3 sunnyColor=uBiome<.5?vec3(1.42,1.16,.89):uBiome<1.5?vec3(1.39,1.03,.86):vec3(1.12,1.1,1.07);
-vec3 sunColor=uBiome<.5?vec3(.073,.054,.006):uBiome<1.5?vec3(.075,.026,.013):vec3(.13,.13,.1);
+vec3 shadowColor=uBiome<.5?vec3(.36,.56,.86):uBiome<1.5?vec3(.38,.62,.81):vec3(.36,.55,.88);
+vec3 sunnyColor=uBiome<.5?vec3(1.42,1.16,.89):uBiome<1.5?vec3(1.07,1.04,.97):vec3(1.12,1.1,1.07);
+vec3 sunColor=uBiome<.5?vec3(.073,.054,.006):uBiome<1.5?vec3(.025,.036,.008):vec3(.13,.13,.1);
 float powerLight=cloudLight*sunlit;
 float corner=smoothstep(.60,1.17,length(ground/vec2(36.,26.)));
 diffuseColor.rgb*=mix(vec3(1.),shadowColor,shade)*mix(vec3(1.),sunnyColor,powerLight);
@@ -1053,9 +1059,14 @@ if(uBiome<.5){
  float speck=step(.905,pH(ground))*step(.60,mottled)*inside;
  diffuseColor.rgb+=vec3(.105,.097,.01)*speck*powerLight;
 }else if(uBiome<1.5){
- // Bounce from the lava pools onto the near edge of the basalt.
+ // Crisp centre and shaded edges. Keep the colour cast of moving foliage.
+ float grassValue=dot(pigment,vec3(.24,.68,.08));
+ float shadeLawn=smoothstep(.04,.61,grassValue);
+ diffuseColor.rgb*=mix(vec3(.54,.65,.83),vec3(1.,1.,.98),shadeLawn);
+ diffuseColor.rgb*=1.-.15*cloudLight*canopy*inside;
+ // Bounce from the fissures is concentrated at the margins.
  float backlight=exp(-max(0.,18.-abs(ground.y))*.31)+exp(-max(0.,30.-abs(ground.x))*.4);
- diffuseColor.rgb+=vec3(.136,.023,.005)*backlight*inside*(.83+.17*sin(uTime*2.45+lightXZ.x*.8));
+ diffuseColor.rgb+=vec3(.033,.009,.002)*backlight*inside*(.83+.17*sin(uTime*2.45+lightXZ.x*.8));
 }else{
  // Cold reflected skylight on facets of the frozen lake.
  diffuseColor.rgb+=vec3(.032,.070,.099)*smoothstep(.50,.73,mottled)*powerLight;
@@ -1069,7 +1080,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.79*inside);`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.39,uWet*.75);roughnessFactor=mix(roughnessFactor,.22,wxPud);');
 };
 pitchMat.onBeforeCompile=wxPatch;
-pitchMat.customProgramCacheKey=()=>'pixel-dawn-1';
+pitchMat.customProgramCacheKey=()=>'pixel-forest-1';
 const pitch=new THREE.Mesh(new THREE.PlaneGeometry(160,96),pitchMat);
 pitch.rotation.x=-Math.PI/2;pitch.position.z=16;S.add(pitch);
 // balón Poké
@@ -2248,7 +2259,9 @@ function buildStadium(mode='city'){
  cityG.clear();
  for(const texture of SCENIC_TEXTURES)texture.dispose();
  SCENIC_TEXTURES.length=0;
+ const forestChange=(stadiumMode==='volcano')!==(selected==='volcano');
  stadiumMode=selected;skyM.visible=false;
+ if(forestChange&&typeof resizeCamera2D==='function')resizeCamera2D();
  pitchU.biome.value=selected==='volcano'?1:selected==='glacier'?2:0;
  arena=PixelArena.build({THREE,cityG,mode:selected,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES});
  arrangeStadiumCrowd();
@@ -2568,7 +2581,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
     if(goalCelebration.elapsed>.6&&!goalCelebration.hasJumped)goalJump();
    }
    const u=user();
-  P.forEach(p=>{const _ix=p.px==null?p.x:p.px+(p.x-p.px)*alpha,_iz=p.pz==null?p.z:p.pz+(p.z-p.pz)*alpha;p.g.position.set(_ix,p.introBob||0,_iz);
+  P.forEach(p=>{const _ix=p.px==null?p.x:p.px+(p.x-p.px)*alpha,_iz=p.pz==null?p.z:p.pz+(p.z-p.pz)*alpha;p.g.position.set(_ix,(p.introBob||0)+(stadiumEntrance&&stadiumMode==='volcano'?PixelArena.entranceLift(_iz):0),_iz);
    if(goalCelebration&&goalCelebration.player===p){
     const j=goalCelebration.jumpT;
     p.g.position.y=j>=0&&j<.66?Math.sin(Math.PI*j/.66)*1.6:0;
@@ -2713,21 +2726,22 @@ sun.target.position.set(0,0,0);S.add(sun.target);
 // existing inks so thin outlines survive changes of weather and direction.
 function lightActor(sprite){
  const mat=sprite.material;
- const uniforms={uKey:{value:1},uPixel:{value:new THREE.Vector2()}};
+ const uniforms={uKey:{value:1},uLeafLight:{value:1},uPixel:{value:new THREE.Vector2()}};
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-   '#include <common>\nuniform vec2 uPixel;uniform float uKey;')
+   '#include <common>\nuniform vec2 uPixel;uniform float uKey,uLeafLight;')
    .replace('#include <map_fragment>',`#include <map_fragment>
     float warmEdge=1.-texture2D(map,vUv+uPixel*vec2(-1.,1.)).a;
     float coolEdge=1.-texture2D(map,vUv+uPixel*vec2(1.,-1.)).a;
     float lightBand=smoothstep(.25,.79,vUv.y);
+    diffuseColor.rgb*=mix(vec3(.70,.79,.95),vec3(1.),uLeafLight);
     diffuseColor.rgb*=mix(vec3(.82,.85,.99),vec3(1.10,1.045,.99),lightBand);
-    diffuseColor.rgb+=vec3(.135,.078,.026)*warmEdge*uKey*(.27+.73*lightBand);
+    diffuseColor.rgb+=vec3(.135,.078,.026)*warmEdge*uKey*uLeafLight*(.27+.73*lightBand);
     diffuseColor.rgb+=vec3(.007,.016,.05)*coolEdge*(1.-lightBand);
    `);
  };
- mat.customProgramCacheKey=()=>'sunlit-actors-v1';
+ mat.customProgramCacheKey=()=>'sunlit-actors-v2';
  mat.needsUpdate=true;
  return uniforms;
 }
@@ -2750,6 +2764,8 @@ function lightPlayers(){
   const image=sprite.material.map.image;
   p.fill.uPixel.value.set(1/(image?.width||48),1/(image?.height||48));
   p.fill.uKey.value=level;
+  const direct=arena?.leafLight?.(p.g.position.x,p.g.position.z)??1;
+  p.fill.uLeafLight.value=1.-(1.-direct)*level;
   const elevation=p.g.position.y+sprite.position.y;
   const a=p.visualTilt||0,c=Math.cos(a),s=Math.sin(a);
   const w=sprite.scale.x,h=sprite.scale.y;
@@ -2761,7 +2777,7 @@ function lightPlayers(){
    dz*s*w,dz*c*h,0,dz*elevation,
    0,0,0,1);
   shadow.matrixWorldNeedsUpdate=true;
-  shadow.material.opacity=(.17+.38*level)/(1+Math.max(0,elevation-(p.spOY||0))*.13);
+  shadow.material.opacity=(.17+(stadiumMode==='volcano'? .49*direct : .38)*level)/(1+Math.max(0,elevation-(p.spOY||0))*.13);
   shadow.material.map=sprite.material.map;
   // Rotate the drawing around its feet instead of burying the lower part
   // in the turf. The shadow above uses the original upright height.
@@ -2769,7 +2785,8 @@ function lightPlayers(){
   const q=cam.quaternion;
   sprite.position.z=offset*2*q.x*q.w;
   sprite.position.y-=offset*2*q.x*q.x;
-  p.foot.visible=true;p.foot.position.y=.04-p.g.position.y;
+  const slope=stadiumEntrance&&stadiumMode==='volcano'?PixelArena.entranceLift(p.g.position.z):0;
+  p.foot.visible=true;p.foot.position.y=.04+slope-p.g.position.y;
   p.foot.material.opacity=.32/(1+Math.max(0,elevation-offset)*.72);
   p.foot.scale.set(p.hr*.93,p.hr*.63,1);
  }

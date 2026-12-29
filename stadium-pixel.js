@@ -1,5 +1,5 @@
 // Shared scenery for the three 60 x 36 arenas. Coordinates are in pitch units.
-// The ground is one continuous 8 px/unit map. Origin (640,256) is kick-off.
+// Terrain covers 160 × 96 world units, with the pitch centred at (0,0).
 (function(global){
 'use strict';
 const art='./assets/arena/';
@@ -25,13 +25,13 @@ const themes={
 };
 // A low broadcast angle keeps both goals the same size. The taller desktop
 // frame can reveal more of the terraces. Wide phones retain a closer crop.
-function matchView(aspect,halfHeight,touch){
+function matchView(aspect,halfHeight,touch,forest=false){
  const span=Math.min(68.5,Math.max(touch?32.3:35.5,68.5/aspect));
  const halfWidth=span*aspect*.5;
- const depth=Math.min(.69,(touch ? .555 : .525)+Math.max(0,span-39)*.006);
+ const depth=Math.min(.69,(forest?(touch ? .468 : .445):touch ? .555 : .525)+Math.max(0,span-39)*.006);
  const forward=Math.sqrt(1-depth*depth);
  const skyline=28.15*depth+24.5*forward;
- const shift=Math.min(skyline-1-span*.5,span*.5-depth*18-(touch?3.66:4.3),6.1);
+ const shift=Math.min(skyline-1-span*.5,span*.5-depth*18-(touch?3.66:4.3),forest?4.96:6.1);
  return {
   zoom:2*halfHeight/span,
   intro:Math.max(halfHeight/28.6,halfHeight*aspect/74),
@@ -45,7 +45,7 @@ function matchView(aspect,halfHeight,touch){
 function cards(){
  for(const button of document.querySelectorAll('#stadiumPick [data-stadium]')){
   const id=button.dataset.stadium;
-  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+id+'-gate.webp")');
+  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+(id==='volcano'?'jungle-rim.webp':id+'-gate.webp')+'")');
  }
 }
 
@@ -80,97 +80,85 @@ function batch(T,root,name,params={}){
  return {quad,block,finish};
 }
 
-// Caldera natural. Share one profile between the painted ledges and the
-// occupants. The four horizontal shelves fold back, except at the tunnel:
-// the carpet must lie level all the way from the starting lanes to the pitch.
-const calderaProfile=[
- [0,27.05],[70,26.68],[109,24.98],
- [155,24.93],[187,23.64],[198,23.60],[218,22.62],[232,21.92],
- [270,21.89],[309,19.1]
+// Caldera HD. A shared surface for spectators, substitutes and the walk-in.
+// Source rows, distance to the rock at each row, and depth in the tunnel.
+// The meadow, bare cliff faces and stairs have different slopes as the
+// camera moves. The centre path has a separate profile for the two teams.
+const rimProfile=[
+ [0,30.6,30.6],[179,29.5,29.5],[205,27.57,29.3],
+ [255,27.43,28.1],[267,26.57,27.55],[289,24.87,25.63],
+ [321,24.69,22.77],[332,23.73,22.28],[351,22.21,21.44],
+ [387,20.12,19.85],[406,18.44,18.44]
 ];
+const meadowScale=23.65;
 function calderaPoint(u,v){
- const i=calderaProfile.findIndex(([end],k)=>k>0&&end>=v);
- const [a,b]=calderaProfile[i-1],[c,d]=calderaProfile[i];
- const shelf=b+(d-b)*(v-a)/(c-a);
- const rise=(309-v)/22;
- const weight=Math.min(1,Math.max(0,(146-Math.abs(u-836))/56));
- const depth=shelf+weight*(Math.min(27.05,19.1+rise/.525)-shelf);
- return [(u-836)/22,.016+(rise-(depth-19.1)*.525)/.8511,-depth];
+ const i=rimProfile.findIndex(([end],k)=>k>0&&end>=v);
+ const [a,b,c]=rimProfile[i-1],[f,g,h]=rimProfile[i],t=(v-a)/(f-a);
+ const shelf=b+(g-b)*t,path=c+(h-c)*t;
+ const gate=Math.min(1,Math.max(0,(146-Math.abs(u-836))/42));
+ const depth=shelf+(path-shelf)*gate;
+ return [(u-836)/meadowScale,.012+((406-v)/meadowScale-(depth-18.44)*.445)/.89553,-depth];
 }
-// Silhouette in illustration pixels. Behind this cutout the distant fortress
-// is visible during the fly-in, with perspective changing independently.
-const rim=[
- [0,55],[25,50],[63,48],[79,53],[91,68],[113,68],[125,60],[156,61],[186,57],
- [215,59],[236,67],[238,34],[272,29],[303,20],[368,16],[408,24],[411,13],
- [450,9],[526,19],[532,38],[581,45],[603,41],[631,53],[650,60],[679,61],
- [694,42],[721,26],[768,13],[794,12],[809,6],[832,4],[872,4],[900,10],
- [927,18],[963,18],[990,30],[1014,56],[1034,59],[1048,31],[1063,23],
- [1087,29],[1107,62],[1128,58],[1133,26],[1184,15],[1260,13],[1344,7],
- [1407,11],[1440,17],[1443,47],[1511,52],[1555,55],[1577,68],
- [1601,60],[1624,65],[1634,36],[1654,28],[1672,30]
-];
+function entranceLift(z){
+ if(z>=-18.44)return 0;
+ const i=rimProfile.findIndex((row,k)=>k>0&&row[2]<=-z);
+ if(i<1)return 0;
+ const [a,,b]=rimProfile[i-1],[f,,g]=rimProfile[i];
+ return calderaPoint(836,a+(f-a)*(-z-b)/(g-b))[1];
+}
 function calderaLedges(T,root,map,shade){
  const cliffs=batch(T,root,'Caldera',{map});
- const texU=u=>Math.max(3,Math.min(1669,u))/1672;
- const texV=v=>(v===155?174:v===187?197:v===198?204:v)/309;
- const columns=[[-836,94],[-480,0],[-185,94],[0,0],[690,690],[746,746],[926,926],[982,982],[1672,1672],[1857,1560],[2152,1672],[2508,1560]];
+ // Outermost side strips and canopy extend beyond the zoomed-out intro.
+ // Neither the tunnel nor the stairs repeat on wider displays.
+ const columns=[[-1064,0],[-682,173],[-320,0],[-140,136],[0,0],
+  [690,690],[732,732],[940,940],[982,982],[1672,1672],
+  [1812,1576],[1992,1672],[2354,1578],[2736,1672]];
  for(let j=1;j<columns.length;j++){
   const [l,u]=columns[j-1],[r,w]=columns[j];
-  if(l<0||l>=1672){
-   const y=l<0?55:30;
-   cliffs.quad(calderaPoint(l,y),calderaPoint(r,y),calderaPoint(r,70),calderaPoint(l,70),0xffffff,[texU(u),y/309,texU(w),70/309]);
-  }
-  for(let i=2;i<calderaProfile.length;i++){
-   const a=calderaProfile[i-1][0],b=calderaProfile[i][0];
+  for(let i=1;i<rimProfile.length;i++){
+   const a=rimProfile[i-1][0],b=rimProfile[i][0];
    cliffs.quad(calderaPoint(l,a),calderaPoint(r,a),calderaPoint(r,b),calderaPoint(l,b),
-     0xffffff,[texU(u),texV(a),texU(w),texV(b)]);
+    0xffffff,[u/1672,a/406,w/1672,b/406]);
   }
- }
- for(let i=1;i<rim.length;i++){
-  const [u,a]=rim[i-1],[w,b]=rim[i];
-  // Quantize the silhouette in small runs, keeping the source texels intact.
-  for(let x=u;x<w;x+=4){
-   const r=Math.min(x+4,w),y=Math.round(a+(b-a)*(x-u)/(w-u));
-   cliffs.quad(calderaPoint(x,y),calderaPoint(r,y),calderaPoint(r,70),calderaPoint(x,70),
-    0xffffff,[texU(x),y/309,texU(r),70/309]);
+  for(let k=0;k<3;k++){
+   const a=-k*105,b=a-105;
+   const sc=k%2===0?.14:0;
+   cliffs.quad(calderaPoint(l,b),calderaPoint(r,b),calderaPoint(r,a),calderaPoint(l,a),
+    [0xb5d4b2,0x90b7a3,0x739f91][k],[u/1672,sc,w/1672,.14-sc]);
   }
  }
  for(const {x,y,z,scale} of calderaSeats()){
-  shade.block(x,y+.006,z,scale*1.27,0,.33,0x1b0a27);
-  shade.block(x,y+.012,z+.22,scale*.84,0,.11,0x1b0a27);
+  shade.block(x,y+.01,z,scale*1.31,0,.38,0x081d15);
+  shade.block(x,y+.009,z+.25,scale*.86,0,.12,0x081d15);
  }
  return cliffs.finish();
 }
-// Positions are in the source illustration. Leave the stairs, crystals,
-// walk-in path and both coaching ledges clear even during a goal celebration.
+// Irregular clusters; separate space for railings, flowers and the path.
 const calderaGroups=[
- [[225,93,1],[262,89,6],[296,101,4]],
- [[356,100,5],[397,92,9]],
- [[488,93,12],[531,83,11],[568,88,2],[606,74,14]],
- [[1062,103,13],[1097,115,10],[1137,120,8]],
- [[1212,113,0],[1248,104,15],[1290,115,3]],
- [[1374,105,7],[1415,99,12],[1451,92,6]],
- [[218,161,8],[258,155,15]],
- [[341,166,10],[383,162,3],[421,167,7]],
- [[512,168,0],[556,168,13]],
- [[1168,195,5],[1208,189,4]],
- [[1315,184,1]],
- [[1404,169,14],[1443,164,11],[1482,160,12]]
+ [[346,201,9],[382,193,8]],
+ [[467,198,3],[514,194,2],[573,201,15]],
+ [[1160,195,4],[1203,201,14]],
+ [[1265,200,0],[1308,193,10],[1352,198,3]],
+ [[391,276,2],[432,268,5],[478,279,0]],
+ [[551,273,10],[593,280,1],[670,271,7]],
+ [[1063,278,8],[1143,272,12],[1187,278,13]],
+ [[1264,269,6],[1307,278,14]]
 ];
 function calderaAnchor(u,v){
  const [x,y,z]=calderaPoint(u,v);
- return {x,y:y+.023,z:z+.14};
+ return {x,y:y+.039,z:z+.14};
 }
 function calderaSeats(){
  return calderaGroups.flatMap((group,g)=>group.map(([u,v,slot],i)=>({
-  ...calderaAnchor(u,v),slot,row:v<140?1:0,
-  scale:[.94,.78,.88,.85,1,.82,.97][(3*g+i)%7],
+  ...calderaAnchor(u,v),slot,row:v<245?1:0,
+  scale:[.94,.81,.95,.84,.97,.88,1][(3*g+i)%7]*(v<245?.9:1),
   phase:g*3.11+i*2.47
  })));
 }
+// Index -1 denotes the HTML trainer. All others stand on the front ledge.
 const calderaBenches=[
- [[303,228],[391,228],[474,228],[548,228]],
- [[1114,228],[1262,228],[1367,228],[1460,228]]
+ [[337,346],[424,344],[510,347],[594,345]],
+ [[1127,346],[1211,345],[1295,347],[1380,344]]
 ];
 function calderaBench(team,index){
  return calderaAnchor(...calderaBenches[team][index+1]);
@@ -360,9 +348,11 @@ function atmosphere(T,root,mode,props,textures,random){
  if(frozen){
   for(let i=0;i<22;i++)emit(4,random()*49-24.5,(i%2?1:-1)*(11+random()*6),.11,.79,.79,'glint');
  }else if(hot){
-  for(let i=0;i<38;i++)emit(3,-17.8,-27.96,22,.48,.62,'eject');
-  for(const sign of [-1,1]){
-   emit(2,sign*11.7,-27.94,19.3,3.22,3.34,'wall');
+  // Sparks rise from the peripheral falls, well clear of the HUD.
+  for(let i=0;i<34;i++){
+   const side=i%2?1:-1;
+   const [x,y,z]=calderaPoint(836+side*(713+random()*48),343+random()*49);
+   emit(3,x,z+.5,y,.23+random()*.19,.47,'eject');
   }
  }else{
   for(let i=0;i<7;i++)emit(1,0,-27.6,i%2,1.52,.98,'bird');
@@ -494,12 +484,47 @@ if(uPart<1.5){
   diffuseColor.rgb=mix(diffuseColor.rgb,inset,reveal*step(-.05,v));
  }
 }else if(uPart>3.5){
- // Keep the ink dark. Only orange veins and crystals respond to eruptions.
- float ember=smoothstep(.19,.71,diffuseColor.r-diffuseColor.b)*smoothstep(.08,1.8,point.y);
- float pulse=.5+.32*sin(uClock*3.6+point.x*.62)+.18*sin(point.y*2.4-uClock*6.2);
- float heat=.06+.14*pulse+.29*uShow;
- diffuseColor.rgb*=mix(vec3(.68,.67,.84),vec3(1.02,1.,1.),.5*sunAmount+.5*litFace);
- diffuseColor.rgb+=vec3(1.,.40,.043)*ember*heat;
+#ifdef USE_MAP
+ // Keep canopy texels sharp. Only the falling lava shifts with time.
+ vec2 at=vec2(vUv.x,1.-vUv.y);
+ float canopyHeight=smoothstep(7.1,12.8,point.y);
+ // Pick uneven clusters of leaves high over the terrace, avoiding
+ // mirrored smoke or masonry in the wide shot.
+ if(point.y>11.45){
+  vec2 cell=floor(point.xy*6.);
+  float h=fract(sin(dot(cell,vec2(17.12,45.72)))*9623.27);
+  float canopyEdge=12.19+.4*sin(point.x*1.7)+.35*cos(point.x*.69)+.42*h;
+  if(point.y>canopyEdge){
+   vec2 p=cell/6.;
+   float layer=.26*sin(p.x*1.66+sin(p.y*1.2))+.21*sin(p.y*2.+cos(p.x*.66))+.19*sin(p.y*3.35+p.x*2.42);
+   float fleck=fract(sin(dot(floor(cell*.5),vec2(31.72,52.9)))*1689.8);
+   float c=floor(clamp(.31+layer+.28*h+.24*fleck,0.,1.)*7.)/7.;
+   vec3 foliage=mix(vec3(.006,.029,.032),vec3(.05,.18,.04),c);
+   foliage+=vec3(.31,.43,.008)*smoothstep(.6,1.,c);
+   float leafPatch=.52+.23*sin(p.x*.51+p.y*.32)+.23*sin(p.y*.91-p.x*.24);
+   diffuseColor.rgb=foliage*leafPatch;
+  }
+ }
+ float flicker=.5+.26*sin(uClock*3.4+point.x*.52)+.24*sin(uClock*1.9-point.y);
+ float glow=smoothstep(.25,.78,diffuseColor.r-diffuseColor.b);
+ float waterline=smoothstep(25.,29.,abs(point.x))*step(.36,glow);
+ if(waterline>.01){
+  float rip=sin(uClock*4.2+point.y*3.6+cos(point.y*2.2-uClock*3.1));
+  vec2 q=vUv+vec2(0.,floor(rip*2.+.5)/406.);
+  diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,q).rgb,.43*waterline);
+ }
+ float leaves=smoothstep(.027,.13,diffuseColor.g-diffuseColor.b);
+ float value=dot(diffuseColor.rgb,vec3(.24,.68,.08));
+ float window=.5+.5*sin(point.x*.78+point.y*.24+sin(uClock*.62)*.27);
+ vec3 key=mix(vec3(.69,.94,.91),vec3(1.01,1.03,.98),smoothstep(.08,.7,value));
+ diffuseColor.rgb*=key*(.63+.40*smoothstep(.045,.55,value));
+ diffuseColor.rgb*=mix(vec3(.97,.99,1.),vec3(.69,.94,.97),leaves);
+ diffuseColor.rgb*=(1.-.37*canopyHeight)*(.84+.16*uSun)*(.93+.10*window);
+ float flow=sin(point.y*5.9+point.x*1.9+uClock*5.1);
+ diffuseColor.rgb+=vec3(1.,.39,.035)*glow*(.07+.13*flicker+.25*uShow+.09*waterline*flow);
+ vec2 lamp=vec2(abs(at.x-.5)-.043,at.y-.51);
+ diffuseColor.rgb+=vec3(.39,.11,.01)*exp(-dot(lamp*vec2(73.,21.),lamp*vec2(73.,21.)))*(.74+.33*flicker);
+#endif
 }else{
  float crown=smoothstep(.1,4.6,point.y);
  float falloff=clamp(.23+.57*litFace+.22*crown+.22*(pool-.5),0.,1.);
@@ -510,12 +535,21 @@ if(uPart<1.5){
   // Crystal, flower and leaf tips. Subtle warm or blue reflection near the foot.
   float fleck=smoothstep(.23,.68,albedo);
   diffuseColor.rgb+=sunlight*fleck*(crown*.15+.05)*sunAmount;
-  diffuseColor.rgb+=vec3(.12,.021,.004)*warm*(1.-crown);
+  if(warm>.5){
+   float shrub=step(diffuseColor.r*.85,diffuseColor.g);
+   diffuseColor.rgb*=mix(vec3(.49,.57,.47),vec3(.105,.207,.28),shrub);
+   vec2 pixel=floor(point.xy*5.);
+   float flake=fract(sin(dot(pixel,vec2(31.6,57.8)))*32851.);
+   float glint=smoothstep(.53,.95,.39*flake+.31*pool+.28*sin(point.y*2.8+point.x*1.4)+.19);
+   diffuseColor.rgb+=vec3(.104,.124,.003)*shrub*glint*fleck;
+   diffuseColor.rgb*=.52+.46*pool+.24*flake;
+   diffuseColor.rgb+=vec3(.045,.012,.003)*(1.-shrub)*fleck;
+  }
  }
 }
 `);
  };
- mat.customProgramCacheKey=()=>'arena-dawn-v2';
+ mat.customProgramCacheKey=()=>'arena-forest-v2';
 }
 
 // The viewer is on +Z. The morning sun comes from over the left shoulder.
@@ -623,13 +657,13 @@ function lanterns(T,root,mode,props,textures){
  }
  for(const side of [-1,1]){
   if(hot){
-   lantern(11.7*side,20.3,-27.84,6.1,0xff6a15,true);
-   const [x,y,z]=calderaPoint(side<0?690:990,179);
-   lantern(x,y,z+.25,2.93,0xff730c,true);
+   const [x,y,z]=calderaPoint(side<0?762:904,205);
+   lantern(x,y,z+.34,2.62,0xff982c,true);
+   const [fx,fy,fz]=calderaPoint(side<0?120:1613,324);
+   lantern(fx,fy,fz+.25,5.1,0xff6413,true);
   }
   if(ice)lantern(side*9.24,9.27,-27.17,2.67,0xffcc76,true);
  }
- if(hot)lantern(0,2.95,-26.53,5.4,0xff6014,true);
  const glow=batchLights.finish();
  glow.frustumCulled=false;glow.renderOrder=2;
  const p=glow.geometry.attributes.position;
@@ -847,32 +881,36 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   tex.generateMipmaps=false;SCENIC_TEXTURES.push(tex);
   return tex;
  }
- pitchMat.map=texture(mode+'-ground.png');
+ pitchMat.map=texture(hot?'jungle-turf.webp':mode+'-ground.png');
  pitchMat.needsUpdate=true;
 
  // The entrance stays at x=0 behind the last player's starting position.
  // Mirror only the outer landscape for wide screens, never the gate.
- const skyline=batch(T,root,'Portón',{map:texture(mode+'-gate.webp')});
- function panorama(x,end,u,v){
-  const z=-28.15;
-  skyline.quad([x,24.5,z],[end,24.5,z],[end,-.05,z],[x,-.05,z],0xffffff,[u,0,v,1]);
+ let gate;
+ if(!hot){
+  const skyline=batch(T,root,'Portón',{map:texture(mode+'-gate.webp')});
+  function panorama(x,end,u,v){
+   const z=-28.15;
+   skyline.quad([x,24.5,z],[end,24.5,z],[end,-.05,z],[x,-.05,z],0xffffff,[u,0,v,1]);
+  }
+  buildFront(skyline,mode);
+  for(const sign of [-1,1]){
+   panorama(sign*38,sign*57,sign>0?1:0,sign>0?.75:.25);
+   panorama(sign*57,sign*76,sign>0?.75:.25,sign>0?1:0);
+  }
+  gate=skyline.finish();
  }
- buildFront(skyline,mode);
- for(const sign of [-1,1]){
-  panorama(sign*38,sign*57,sign>0?1:0,sign>0?.75:.25);
-  panorama(sign*57,sign*76,sign>0?.75:.25,sign>0?1:0);
- }
- const gate=skyline.finish();
 
  const stone=batch(T,root,'Gradas y porterías');
  const block=stone.block;
  if(!hot)hallDetails(T,root,mode,stone);
  const shade=batch(T,root,'Sombras de contacto',{transparent:true,opacity:.38,depthWrite:false});
- const caldera=hot?calderaLedges(T,root,texture('caldera.webp'),shade):null;
+ if(hot)gate=calderaLedges(T,root,texture('jungle-rim.webp'),shade);
  const grove=batch(T,root,'Vegetación y rocas',{map:texture('grove.png'),alphaTest:.53});
  const leaves=[];
  function prop(id,x,z,h,flip=false){
-  const [a,b,w,d]=theme.sprites[id],half=h*w/d*.5;
+  const source=hot&&id===0?themes.city:theme;
+  const [a,b,w,d]=source.sprites[id],half=h*w/d*.5;
   const uv=[a/272,b/204,(a+w)/272,(b+d)/204];
   if(flip)[uv[0],uv[2]]=[uv[2],uv[0]];
   const l=x-half,r=x+half;
@@ -911,6 +949,22 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
    prop(0,sign*24.7,-23.2,6.4);
    prop(1,sign*24,-20.9,3.8,true);
    prop(3,sign*26.35,-20.9,3.6,sign<0);
+  }
+  if(hot){
+   // Keep the waterline and the front face of the cliff unobstructed.
+   // Break the far bank into staggered groups, keeping roots off the lava.
+   for(let i=0;i<12;i++){
+    const z=-19+i*4.42+random()*1.5;
+    prop(0,sign*(42.05+random()*1.8),z,6.9+random()*2.9,i%2===1);
+    if(i%3!==1)prop(2,sign*(39.6+random()*.4),z+2,1.63+random()*.83,i%2===0);
+    prop(0,sign*(48.3+random()*1.8),z+1.5,9+random()*3.4,sign<0);
+    prop(0,sign*(55.8+random()),z,10+random()*4.5,i%2===0);
+   }
+   for(let i=0;i<6;i++){
+    prop(0,sign*(41.9+i*3.55),38+random()*5,6.1+random()*2.6,i%2===1);
+   }
+   for(let i=0;i<6;i++)prop(0,sign*(42.9+i*4.38),54+random()*4,8.4+random()*3.2,i%2===0);
+   continue;
   }
   // Both touchlines are planted outside the playable rectangle, including
   // when the camera follows the ball to a corner.
@@ -962,8 +1016,8 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  // Stagger the nearby crowns. The near field remains clear of silhouettes
  // during both the walk-in and the lower match view.
  for(const sign of [-1,1]){
-  const shapes=hot?[[0,32,31,6.8],[1,28,30,5.7],[0,24,29,4.7],[1,18,30,4.3],[0,37,26,7.3]]:
-   ice?[[0,34,33,8.4],[0,29,31,6.5],[1,24,29,4.5],[1,20,29,4.1],[0,38,28,7.4]]:
+  if(hot)continue;
+  const shapes=ice?[[0,34,33,8.4],[0,29,31,6.5],[1,24,29,4.5],[1,20,29,4.1],[0,38,28,7.4]]:
    [[0,33,32,8],[1,27.5,31,6.6],[0,23.5,29.5,5.3],[1,18.6,29,4.1],[0,37.4,29,7.6]];
   for(const [id,x,z,h] of shapes)prop(id,sign*x,z+(sign<0 ? .5 : 0),h,sign<0);
   // Break the long continuous line of the low border with small clusters.
@@ -1000,8 +1054,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  const walls=stone.finish();shade.finish().renderOrder=-2;nets.finish().renderOrder=1;
 
  const uniforms={uSun:{value:1},uClock:{value:0},uShow:{value:0},uBeat:{value:0},uStage:{value:hot?1:ice?2:0}};
- lightSet(gate,1,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
- if(caldera)lightSet(caldera,4,uniforms);
+ lightSet(gate,hot?4:1,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
  const animateAir=atmosphere(T,root,mode,leaves,SCENIC_TEXTURES,random);
  const act=festival(T,root,mode,random);
  const lights=lanterns(T,root,mode,leaves,SCENIC_TEXTURES);
@@ -1035,14 +1088,14 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   const wind=weather?.rain||0;
   animateAir(time,wind,cheer,desktop);
   const step=Math.floor(time*15);
-  const windy=!hot&&lastBreeze!==step;
+  const windy=lastBreeze!==step;
   if(windy){
    // Only the crowns move. Pins at the roots keep shadows and trunks together.
    lastBreeze=step;
    const pos=plantMesh.geometry.attributes.position;
    for(let i=0;i<leaves.length;i++){
     const {id,x,z,h,l,r}=leaves[i];
-    if(id===3||ice&&id!==0)continue;
+    if(id===3||(ice||hot)&&id!==0)continue;
     const wave=Math.sin(step*.21+x*.43+z*.16)+.57*Math.cos(step*.095+z*.36);
     const drift=wave*h*(ice ? .014 : .029)*(1+.68*wind);
     gardenShadow.breeze(i,drift);
@@ -1057,7 +1110,28 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   stoneShadow.material.opacity=.10+.32*level;
   lights(time,level);
  }
- return {orient,tick};
+ // A small light map from the same grass texture anchors actors to the
+ // shadow patches. Sample on the CPU without a per-frame GPU readback.
+ let irradiance=null;
+ const meadow=pitchMat.map;
+ function leafLight(x,z){
+  if(!hot||Math.abs(x)>30||Math.abs(z)>18||!meadow.image?.width)return 1;
+  if(irradiance===null){
+   try{
+    const c=document.createElement('canvas');c.width=60;c.height=36;
+    const q=c.getContext('2d'),img=meadow.image;
+    q.drawImage(img,img.width*50/160,img.height*14/96,img.width*60/160,img.height*36/96,0,0,60,36);
+    const data=q.getImageData(0,0,60,36).data;
+    irradiance=Float32Array.from({length:60*36},(_,i)=>Math.min(1,Math.max(.36,(data[i*4+1]-77)/120)));
+   }catch(_){irradiance=false;}
+  }
+  if(!irradiance)return 1;
+  const u=Math.min(58.999,Math.max(0,x+29.5)),v=Math.min(34.999,Math.max(0,z+17.5));
+  const i=Math.floor(u)+60*Math.floor(v),a=u%1,b=v%1;
+  return ((1-a)*irradiance[i]+a*irradiance[i+1])*(1-b)+((1-a)*irradiance[i+60]+a*irradiance[i+61])*b;
+ }
+ return {orient,tick,leafLight};
+
 }
-global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,seating,matchEvent,calderaSeats,calderaBench};
+global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,seating,matchEvent,calderaSeats,calderaBench,entranceLift};
 })(window);
