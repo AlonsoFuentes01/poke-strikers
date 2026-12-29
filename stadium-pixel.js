@@ -23,27 +23,21 @@ const themes={
   debris:[[.75,.96,1],[.3,.71,.92]],scuff:['48,103,160','220,252,255','108,207,247']
  }
 };
-// On a desktop the upper terrace stays in the shot throughout play.
-// The field dimensions, raycasting plane and mobile projection stay unchanged.
-function desktopView(aspect,halfHeight){
- // Keep the top below the skyline even in a square or split-screen window.
- const visibleHeight=Math.min(69.5,Math.max(40,69.5/aspect));
- const halfWidth=visibleHeight*aspect*.5;
- const depth=Math.min(.84,.74+(visibleHeight-40)*.011);
+// A low broadcast angle keeps both goals the same size. The taller desktop
+// frame can reveal more of the terraces. Wide phones retain a closer crop.
+function matchView(aspect,halfHeight,touch){
+ const span=Math.min(68.5,Math.max(touch?32.3:35.5,68.5/aspect));
+ const halfWidth=span*aspect*.5;
+ const depth=Math.min(.69,(touch ? .555 : .525)+Math.max(0,span-39)*.006);
  const forward=Math.sqrt(1-depth*depth);
- // Allow for ball tracking and a small margin below the top of the gate.
- const top=28.15*depth+24.5*forward;
- const shift=Math.min(4.8,3.60+(visibleHeight-40)*.13,top-1-visibleHeight*.5);
+ const skyline=28.15*depth+24.5*forward;
+ const shift=Math.min(skyline-1-span*.5,span*.5-depth*18-(touch?3.66:4.3),6.1);
  return {
-  zoom:2*halfHeight/visibleHeight,
+  zoom:2*halfHeight/span,
   intro:Math.max(halfHeight/28.6,halfHeight*aspect/74),
-  // Fixed camera distance. A parallel projection gives the two goals equal size.
-  y:145*depth,
-  z:145*forward,
-  lookZ:-shift/depth,
-  tilt:Math.asin(depth)/1.39,
-  // Limit tracking by the free space behind either net.
-  pan:halfWidth<33 ? 33-halfWidth : Math.min(4.5,halfWidth-33),
+  y:145*depth,z:145*forward,lookZ:-shift/depth,
+  tilt:Math.asin(depth)/1.39,touch,
+  pan:halfWidth<33?33-halfWidth:Math.min(4.5,halfWidth-33),
   tracking:Math.max(.17,(33-halfWidth)/30)
  };
 }
@@ -382,6 +376,211 @@ function atmosphere(T,root,mode,props,textures,random){
  };
 }
 
+function lightSet(mesh,part,uniforms){
+ const mat=mesh.material;
+ mat.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,uniforms,{uPart:{value:part}});
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vArenaPos;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvArenaPos=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
+   '#include <common>\nvarying vec3 vArenaPos;uniform float uClock,uStage,uSun,uPart;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+// The low sun catches the upper-left faces. Cool fill keeps the dark outlines.
+vec3 point=vArenaPos;
+float sunAmount=uSun;
+float warm=step(.5,uStage)*(1.-step(1.5,uStage));
+float frost=step(1.5,uStage);
+vec3 sunlight=mix(vec3(1.,.77,.38),vec3(.95,.33,.08),warm);
+sunlight=mix(sunlight,vec3(.76,.94,1.),frost);
+vec3 shadeTint=mix(vec3(.62,.74,.98),vec3(.72,.55,.78),warm);
+float litFace=clamp(.64-point.x*.011+point.y*.035,0.,1.);
+float pool=sin(point.x*.29+point.z*.132+sin(uClock*.45)*.34)*.5+.5;
+float albedo=max(diffuseColor.g,diffuseColor.r);
+if(uPart<1.5){
+ // Soften the distant rooftops into layers of sunlit air behind the seats.
+ float high=smoothstep(1.,21.,point.y);
+ float haze=(.07+.19*high)*(1.-smoothstep(-33.,34.,point.x)*.58);
+ float shafts=point.x+point.y*.41+sin(uClock*.23)*.61;
+ float column=exp(-.024*(shafts+15.)*(shafts+15.))+.5*exp(-.075*(shafts-12.)*(shafts-12.));
+ vec3 sky=mix(vec3(.59,.72,.94),vec3(.93,.47,.26),warm);
+ sky=mix(sky,vec3(.62,.85,1.),frost);
+ diffuseColor.rgb=mix(diffuseColor.rgb*mix(shadeTint,vec3(1.09,1.0,.95),litFace),sky,haze*sunAmount);
+ diffuseColor.rgb+=sunlight*(.024+.092*high)*sunAmount*column;
+ diffuseColor.rgb*=.76+.24*smoothstep(-.35,5.4,point.y);
+ // Recess the passage behind the teams. A second, smaller arch and the
+ // stair treads disappear into cool shade beyond the sunlit threshold.
+ if(abs(point.x)<3.28 && point.y<8.45 && albedo<.028){
+  vec2 cell=(floor(point.xy*10.)+.5)*.1;
+  float u=abs(cell.x),v=cell.y-(frost>.5 ? .87 : 1.);
+  float distArch=length(vec2(u,max(0.,v-3.45)));
+  float reveal=1.-smoothstep(2.64,3.31,distArch);
+  vec3 ember=mix(vec3(1.,.49,.12),vec3(.12,.72,1.),frost);
+  ember=mix(ember,vec3(1.,.19,.034),warm);
+  vec3 granite=mix(vec3(.052,.047,.113),vec3(.057,.136,.237),frost);
+  granite=mix(granite,vec3(.106,.037,.060),warm);
+  vec3 inset=granite*(.21+.44*step(1.46,distArch)+.37*step(2.46,distArch));
+  float archTrim=step(1.46,distArch)*step(distArch,1.68)+step(2.34,distArch)*step(distArch,2.5);
+  inset+=archTrim*.42*granite;
+  float steps=step(v,1.37-.38*u);
+  float lining=step(abs(1.37-v-.38*u),.10);
+  inset=mix(inset,granite*(1.36-.66*v+.44*step(.68,fract(v*3.3))),steps);
+  inset+=ember*lining*.15;
+  vec2 lamp=vec2(u-2.16,v-2.8);
+  inset+=ember*(.71+.09*sin(uClock*3.))*exp(-4.7*dot(lamp,lamp));
+  inset+=vec3(.92,.83,.5)*step(abs(lamp.x),.14)*step(abs(lamp.y),.21);
+  diffuseColor.rgb=mix(diffuseColor.rgb,inset,reveal*step(-.05,v));
+ }
+}else{
+ float crown=smoothstep(.1,4.6,point.y);
+ float falloff=clamp(.23+.57*litFace+.22*crown+.22*(pool-.5),0.,1.);
+ diffuseColor.rgb*=mix(shadeTint,vec3(1.16,1.08,.99),falloff);
+ diffuseColor.rgb*=.75+.25*smoothstep(-.12,1.68,point.y);
+ diffuseColor.rgb+=sunlight*sunAmount*(.12*albedo+.012)*(.4+.6*pool)*falloff;
+ if(uPart>2.5){
+  // Crystal, flower and leaf tips. Subtle warm or blue reflection near the foot.
+  float fleck=smoothstep(.23,.68,albedo);
+  diffuseColor.rgb+=sunlight*fleck*(crown*.15+.05)*sunAmount;
+  diffuseColor.rgb+=vec3(.12,.021,.004)*warm*(1.-crown);
+ }
+}
+`);
+ };
+ mat.customProgramCacheKey=()=>'arena-dawn-v2';
+}
+
+// The viewer is on +Z. The morning sun comes from over the left shoulder.
+// Use one light vector for the sky, models and projected pixel silhouettes.
+const solar=Object.freeze({x:-15,y:28,z:33});
+const dx=-solar.x/solar.y,dz=-solar.z/solar.y;
+function sunshine(wx){
+ return Math.max(.08,1-.65*(wx?.cloud||0)-.46*(wx?.dark||0)-.15*(wx?.fog||0));
+}
+function shadowInk(T,map){
+ const m=new T.MeshBasicMaterial({map,side:T.DoubleSide,fog:false,transparent:true,
+  depthWrite:false,opacity:.44,toneMapped:false});
+ m.color.setHex(0x1d2150).convertSRGBToLinear();
+ // Only coverage is shared with the drawing. Never tint the shade with the
+ // character's palette or draw a dark box around a transparent animation.
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    float coverage=texture2D(map,vUv).a;
+    if(coverage<.06)discard;
+    diffuseColor.a*=coverage*(.98-.22*vUv.y);
+  `);
+ };
+ m.customProgramCacheKey=()=>'arena-silhouette-v1';
+ return m;
+}
+function projectedGarden(T,root,plants,leaves){
+ // Keep the shadows fixed to the actual plant heights and roots, independent
+ // of the tilt used to display flat artwork to the viewer.
+ const geom=plants.geometry.clone();
+ const shade=new T.Mesh(geom,shadowInk(T,plants.material.map));
+ shade.name='Sombras de la arboleda';shade.renderOrder=-5;
+ shade.frustumCulled=false;root.add(shade);
+ const p=geom.attributes.position;
+ p.setUsage(T.DynamicDrawUsage);
+ for(let i=0;i<leaves.length;i++){
+  const {l,r,h,z}=leaves[i],a=i*4;
+  p.setXYZ(a,l+dx*h,.019,z+dz*h);p.setXYZ(a+1,r+dx*h,.019,z+dz*h);
+  p.setXYZ(a+2,r,.019,z);p.setXYZ(a+3,l,.019,z);
+ }
+ return {shade,breeze(i,offset){
+  const a=4*i,{l,r,h}=leaves[i];
+  p.setX(a,l+dx*h+offset);p.setX(a+1,r+dx*h+offset);
+ },update(light,changed){
+  shade.material.opacity=.13+.38*light;
+  if(changed)p.needsUpdate=true;
+ }};
+}
+function stadiumShadows(T,root,HX,GW){
+ const pen=batch(T,root,'Sombras de la arquitectura',{transparent:true,depthWrite:false});
+ const tint=0x23204a;
+ // Project the uprights, rails and crossbars onto the lawn from the same sun.
+ function beam(x0,y0,z0,x1,y1,z1,w){
+  const x=x0+dx*y0,z=z0+dz*y0,u=x1+dx*y1,v=z1+dz*y1;
+  const scale=w*.5/(Math.hypot(u-x,v-z)||1);
+  const a=(v-z)*scale,b=(x-u)*scale;
+  pen.quad([x-a,.021,z-b],[x+a,.021,z+b],[u+a,.021,v+b],[u-a,.021,v-b],tint);
+ }
+ for(const side of [-1,1]){
+  const x=HX*side,back=(HX+2.5)*side;
+  for(const end of [-GW,GW]){
+   beam(x,0,end,x,3.8,end,.38);beam(back,0,end,back,3.48,end,.19);
+   beam(x,3.8,end,back,3.48,end,.24);
+  }
+  beam(x,3.8,-GW,x,3.8,GW,.39);
+  beam(back,3.48,-GW,back,3.48,GW,.21);
+  for(let i=1;i<5;i++)beam(x+side*i*.5,3.5,-GW,x+side*i*.5,3.5,GW,.046);
+  for(const e of [-1,1]){
+   const m=31.14*side,n=e*16.9;
+   beam(m,0,n,m,3.86,n,.15);
+   beam(m,3.3,n,m+2*side,3.15,n,1.22);
+  }
+  for(const f of [5.3,21.6,27.9,42.6]){
+   const z=f>22?-22.3:-21.7;
+   beam(f*side,0,z,f*side,2,z,.92);
+  }
+ }
+ // The near parapet has a continuous shadow running behind it.
+ beam(-65,.88,24.1,65,.88,24.1,2.05);
+ const mesh=pen.finish();mesh.renderOrder=-4;
+ return mesh;
+}
+
+// Local light around torch heads and crystals. One radial falloff shared by all
+// lamps. The quads face the lens and remain anchored to the moving cutouts.
+function lanterns(T,root,mode,props,textures){
+ const hot=mode==='volcano',ice=mode==='glacier';
+ const size=64,rgba=new Uint8Array(size*size*4);
+ for(let i=0;i<size*size;i++){
+  const radius=Math.hypot((i%size)-31.5,(i>>6)-31.5)/32;
+  const fall=Math.max(0,1-radius);
+  rgba[i*4]=rgba[i*4+1]=rgba[i*4+2]=255;
+  rgba[i*4+3]=Math.round(255*(.62*fall**2.8+.38*fall**10));
+ }
+ const aura=new T.DataTexture(rgba,size,size,T.RGBAFormat);
+ aura.magFilter=aura.minFilter=T.LinearFilter;aura.needsUpdate=true;textures.push(aura);
+ const batchLights=batch(T,root,'Resplandor',{map:aura,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+ const entries=[];
+ function lantern(x,y,z,r,color,wall=false){
+  const q=[x,y,z];batchLights.quad(q,q,q,q,color);
+  entries.push({x,y,z,r,wall,phase:x*.73+z});
+ }
+ for(const p of props){
+  if(p.id===3)lantern(p.x,p.h*.82,p.z,p.h*(hot?1.3:.93),hot?0xff7027:ice?0x70e8ff:0xffca50);
+  if(ice&&p.id===1)lantern(p.x,p.h*.68,p.z,p.h*.85,0x5edfff);
+ }
+ for(const side of [-1,1]){
+  if(hot){
+   lantern(11.7*side,20.3,-27.84,6.1,0xff6a15,true);
+   lantern(9*side,6.7,-27.84,7.9,0xff660c,true);
+  }
+  if(ice)lantern(side*7.8,7.15,-27.84,4.1,0xffcc76,true);
+ }
+ const glow=batchLights.finish();
+ glow.frustumCulled=false;glow.renderOrder=2;
+ const p=glow.geometry.attributes.position;
+ p.setUsage(T.DynamicDrawUsage);
+ let last=-1;
+ return function(time,level){
+  const step=Math.floor(time*18);
+  if(last===step)return;last=step;
+  const tilt=(root.userData.tilt||0)*1.39,up=Math.cos(tilt),back=Math.sin(tilt);
+  const angle=.445+tilt*.29,co=Math.cos(angle),si=Math.sin(angle);
+  glow.material.opacity=hot ? .88 : ice ? .57 : .44+.30*(1-level);
+  for(let i=0;i<entries.length;i++){
+   const {x,y,z,r,wall,phase}=entries[i];
+   const w=r*(1+Math.sin(time*(hot?8.4:2.2)+phase)*(hot ? .108 : .057));
+   const Y=(wall?y:y*up)+si*.37,Z=(wall?z:z-y*back)+co*.37;
+   const a=4*i;
+   p.setXYZ(a,x-w,Y+w*co,Z-w*si);p.setXYZ(a+1,x+w,Y+w*co,Z-w*si);
+   p.setXYZ(a+2,x+w,Y-w*co,Z+w*si);p.setXYZ(a+3,x-w,Y-w*co,Z+w*si);
+  }
+  p.needsUpdate=true;
+ };
+}
+
 function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  const root=new T.Group();cityG.add(root);
  root.name='Arena · '+mode;
@@ -503,8 +702,20 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
    }
   }
  }
+ // Stagger the nearby crowns. The near field remains clear of silhouettes
+ // during both the walk-in and the lower match view.
+ for(const sign of [-1,1]){
+  const shapes=hot?[[0,32,31,6.8],[1,28,30,5.7],[0,24,29,4.7],[1,18,30,4.3],[0,37,26,7.3]]:
+   ice?[[0,34,33,8.4],[0,29,31,6.5],[1,24,29,4.5],[1,20,29,4.1],[0,38,28,7.4]]:
+   [[0,33,32,8],[1,27.5,31,6.6],[0,23.5,29.5,5.3],[1,18.6,29,4.1],[0,37.4,29,7.6]];
+  for(const [id,x,z,h] of shapes)prop(id,sign*x,z+(sign<0 ? .5 : 0),h,sign<0);
+  // Break the long continuous line of the low border with small clusters.
+  for(const x of [8.6,15.3,22.4,29.9])prop(2,x*sign,23.76,2.22+.32*Math.sin(x*sign),sign>0);
+ }
  const animateTerrace=terraces(T,root,stone,shade,theme,SCENIC_TEXTURES,random);
  const plantMesh=grove.finish();
+ const gardenShadow=projectedGarden(T,root,plantMesh,leaves);
+ const stoneShadow=stadiumShadows(T,root,HX,GW);
  const dark=0x332a4d,pearl=0xfff4da;
  const nets=batch(T,root,'Red trenzada',{transparent:true,opacity:.58,depthWrite:false});
  for(const sign of [-1,1]){
@@ -531,7 +742,10 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  }
  const walls=stone.finish();shade.finish().renderOrder=-2;nets.finish().renderOrder=1;
 
+ const uniforms={uSun:{value:1},uClock:{value:0},uStage:{value:hot?1:ice?2:0}};
+ lightSet(gate,1,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
  const animateAir=atmosphere(T,root,mode,leaves,SCENIC_TEXTURES,random);
+ const lights=lanterns(T,root,mode,leaves,SCENIC_TEXTURES);
  let lastBreeze=-1;
  const lava=hot ? global.PMD_VOLCANO_FX?.build({THREE:T,scene:root,HX,HZ,SCENIC_TEXTURES}) : null;
  let tilt=-1;
@@ -561,7 +775,8 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   const wind=weather?.rain||0;
   animateAir(time,wind,cheer,desktop);
   const step=Math.floor(time*15);
-  if(!hot&&lastBreeze!==step){
+  const windy=!hot&&lastBreeze!==step;
+  if(windy){
    // Only the crowns move. Pins at the roots keep shadows and trunks together.
    lastBreeze=step;
    const pos=plantMesh.geometry.attributes.position;
@@ -570,12 +785,18 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
     if(id===3||ice&&id!==0)continue;
     const wave=Math.sin(step*.21+x*.43+z*.16)+.57*Math.cos(step*.095+z*.36);
     const drift=wave*h*(ice ? .014 : .029)*(1+.68*wind);
+    gardenShadow.breeze(i,drift);
     pos.setX(i*4,l+drift);pos.setX(i*4+1,r+drift);
    }
    pos.needsUpdate=true;
   }
+  const level=sunshine(weather);
+  uniforms.uClock.value=time;uniforms.uSun.value=level;
+  gardenShadow.update(level,windy);
+  stoneShadow.material.opacity=.10+.32*level;
+  lights(time,level);
  }
  return {orient,tick};
 }
-global.PixelArena={build,cards,themes,desktopView};
+global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk};
 })(window);

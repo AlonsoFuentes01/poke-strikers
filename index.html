@@ -619,7 +619,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-1"></script>
-<script src="./stadium-pixel.js?v=terraces-2"></script>
+<script src="./stadium-pixel.js?v=sunlight-3"></script>
 <script>
 const L={
  Kanto:{
@@ -767,10 +767,9 @@ const cityG=new THREE.Group();S.add(cityG);let stadiumMode='city',arena=null;
 const cam=new THREE.OrthographicCamera(-50,50,30,-30,.1,600);
 // La cámara se acerca, conserva el partido completo y sitúa la plaza justo detrás de la cancha.
 const CAMERA_2D_POS=new THREE.Vector3(0,110,220),CAMERA_2D_LOOK=new THREE.Vector3(0,4,-2);
-const CAMERA_PLAY_POS=new THREE.Vector3(0,145,.02),CAMERA_PLAY_LOOK=new THREE.Vector3(0,0,0);
-let cameraTopMix=0,desktopView=null;
+let cameraTopMix=0,matchView=null;
 // Inicio con vista general. El encuadre del partido amplía los Pokémon.
-const CAM_ZOOM_GAME=1.04,CAM_ZOOM_INTRO=.64,CAM_INTRO_SECONDS=4.6;
+const CAM_ZOOM_GAME=1.04,CAM_INTRO_SECONDS=4.6;
 let targetZoom2D=CAM_ZOOM_GAME,camIntroLeft=0,stadiumEntrance=null;
 // Carga estática del Volcán, transición de cámara existente y 3–2–1–GO.
 let matchCountdown=-1,matchGoSound=false,matchStartToken=0;
@@ -860,7 +859,7 @@ function showStadiumIntro(){
  title.style.background=stadiumMode==='volcano'?'#472c3be8':stadiumMode==='glacier'?'#2a5576e8':'#243651dc';
  title.style.borderColor=stadiumMode==='volcano'?'#ffb05b':stadiumMode==='glacier'?'#b7f4ff':'#eed49b';}
  stadiumIntro.style.top='69%'; // Deja a la vista la entrada central.
- cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=desktopView?.intro??CAM_ZOOM_INTRO;
+ cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=matchView.intro;
  targetZoom2D=cam.zoom;cam.updateProjectionMatrix();
  stadiumIntro.style.display='block';stadiumIntro.style.opacity='0';
  beginPlayersEntrance();
@@ -875,19 +874,19 @@ function resetCamera2D(){
 function resizeCamera2D(){
  const aspect=Math.max(.4,innerWidth/Math.max(1,innerHeight)),halfHeight=Math.max(18.3,27/aspect);
  // Usar el tipo de pantalla, no el último evento de ratón o mando.
- desktopView=matchMedia('(pointer:coarse)').matches?null:PixelArena.desktopView(aspect,halfHeight);
+ matchView=PixelArena.matchView(aspect,halfHeight,matchMedia('(pointer:coarse)').matches);
  cam.left=-halfHeight*aspect;cam.right=halfHeight*aspect;cam.top=halfHeight;cam.bottom=-halfHeight;
- if(desktopView&&ready){
-  if(camIntroLeft)cam.zoom=Math.max(desktopView.intro,cam.zoom);
+ if(matchView&&ready){
+  if(camIntroLeft)cam.zoom=Math.max(matchView.intro,cam.zoom);
   else{
-   cam.zoom=desktopView.zoom;
-   ballCamX=Math.max(-desktopView.pan,Math.min(desktopView.pan,ballCamX));
+   cam.zoom=matchView.zoom;
+   ballCamX=Math.max(-matchView.pan,Math.min(matchView.pan,ballCamX));
   }
  }
  cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);
 }
 resetCamera2D();const rs=resizeCamera2D;addEventListener('resize',rs);rs();
-S.add(new THREE.HemisphereLight(0xf7fdff,0x78916e,.95));const fillLight=new THREE.DirectionalLight(0xffffff,.5);fillLight.position.set(-12,18,8);S.add(fillLight);const sun=new THREE.DirectionalLight(0xfff7df,.65);sun.position.set(10,30,12);S.add(sun);
+S.add(new THREE.HemisphereLight(0xf7fdff,0x78916e,.95));const fillLight=new THREE.DirectionalLight(0xffffff,.5);fillLight.position.set(-12,18,25);S.add(fillLight);const sun=new THREE.DirectionalLight(0xfff7df,.65);sun.position.copy(PixelArena.solar);S.add(sun);
 // Skyline modular: edificios, ventanas luminosas y carteles que rodean la cancha.
 // Legacy stadium builder removed. New PMD renderer defined below.
 
@@ -1025,7 +1024,42 @@ if(inside<.5&&uBiome!=1.){
  float stream=step(pigment.r,.09)*step(.37,pigment.b);
  diffuseColor.rgb+=stream*step(.91,glint)*vec3(.09,.12,.12);
 }
-diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.86*inside);`)
+// Sun through breaks in the canopy. World coordinates anchor the patches to
+// the lawn, so following the ball never makes the light slide with the camera.
+vec2 lightXZ=vec2(ground.x+.454545*ground.y,ground.y-.454545*ground.x);
+float cloudLight=1.-min(.92,.88*uCloud+.36*uMist);
+float drift=sin(uTime*.39)*.71;
+float gaps=pN(lightXZ*vec2(.146,.045)+vec2(drift*.29,.17));
+float patches=smoothstep(.28,.65,gaps);
+float mottled=pN(ground*.83+vec2(.16*drift,.052*uTime));
+float canopy=smoothstep(.36,.62,mottled+.37*(gaps-.5));
+float shore=1.-smoothstep(-2.,5.,min(30.-abs(ground.x),18.-abs(ground.y)));
+float band=lightXZ.x+drift;
+float rays=exp(-pow(abs((band+13.)*.146),2.))+.48*exp(-pow(abs((band-10.)*.21),2.));
+float sunlit=clamp(.49+.44*patches+.36*rays-.29*ground.x/31.-shore*(.26+.38*canopy),0.,1.);
+float shade=(1.-sunlit)*cloudLight;
+vec3 shadowColor=uBiome<.5?vec3(.36,.56,.86):uBiome<1.5?vec3(.56,.43,.72):vec3(.36,.55,.88);
+vec3 sunnyColor=uBiome<.5?vec3(1.42,1.16,.89):uBiome<1.5?vec3(1.39,1.03,.86):vec3(1.12,1.1,1.07);
+vec3 sunColor=uBiome<.5?vec3(.073,.054,.006):uBiome<1.5?vec3(.075,.026,.013):vec3(.13,.13,.1);
+float powerLight=cloudLight*sunlit;
+float corner=smoothstep(.60,1.17,length(ground/vec2(36.,26.)));
+diffuseColor.rgb*=mix(vec3(1.),shadowColor,shade)*mix(vec3(1.),sunnyColor,powerLight);
+diffuseColor.rgb+=sunColor*powerLight*(.12+.92*rays)*(.74+.26*mottled);
+diffuseColor.rgb*=1.-(.15*shore+.105*corner)*inside;
+if(uBiome<.5){
+ // Small clusters of yellow-green tips catch the light at grazing angles.
+ float speck=step(.905,pH(ground))*step(.60,mottled)*inside;
+ diffuseColor.rgb+=vec3(.105,.097,.01)*speck*powerLight;
+}else if(uBiome<1.5){
+ // Bounce from the lava pools onto the near edge of the basalt.
+ float backlight=exp(-max(0.,18.-abs(ground.y))*.31)+exp(-max(0.,30.-abs(ground.x))*.4);
+ diffuseColor.rgb+=vec3(.136,.023,.005)*backlight*inside*(.83+.17*sin(uTime*2.45+lightXZ.x*.8));
+}else{
+ // Cold reflected skylight on facets of the frozen lake.
+ diffuseColor.rgb+=vec3(.032,.070,.099)*smoothstep(.50,.73,mottled)*powerLight;
+}
+
+diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.79*inside);`)
  .replace('#include <output_fragment>',`// Conservar los colores pintados, las sombras proyectadas y los reflejos de lluvia.
  outgoingLight=diffuseColor.rgb*.72+outgoingLight*.35;
  outgoingLight=mix(outgoingLight,vec3(.62,.73,.84),.15*uMist);
@@ -1033,7 +1067,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.86*inside);`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.39,uWet*.75);roughnessFactor=mix(roughnessFactor,.22,wxPud);');
 };
 pitchMat.onBeforeCompile=wxPatch;
-pitchMat.customProgramCacheKey=()=>'pixel-ground-2';
+pitchMat.customProgramCacheKey=()=>'pixel-dawn-1';
 const pitch=new THREE.Mesh(new THREE.PlaneGeometry(160,96),pitchMat);
 pitch.rotation.x=-Math.PI/2;pitch.position.z=16;S.add(pitch);
 // balón Poké
@@ -1093,7 +1127,7 @@ function mkPlayer(id,col,t,k,i){
  const sh=new THREE.Mesh(shGeo,new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3}));sh.rotation.x=-Math.PI/2;sh.position.y=.04;
  const activeRing=new THREE.Mesh(new THREE.RingGeometry(1.12,1.28,32),new THREE.MeshBasicMaterial({color:0xffd23f,side:2,transparent:true,opacity:.95}));activeRing.rotation.x=-Math.PI/2;activeRing.position.y=.07;activeRing.visible=false;
  const gg=new THREE.Group();gg.add(fig,ring,sh,activeRing);grp.add(gg);
- const p={id,t,k,col,g:gg,fig,ring,activeRing,x:0,z:0,fx:t?-1:1,fz:0,ry:0,mv:false,stun:0,cd:0,lunge:0,ph:Math.random()*6,hx:t?9:-9,hz:i?6:-6,spd:2.8/15,pw:.6,df:70,hr:1.2};
+ const p={id,t,k,col,g:gg,fig,ring,foot:sh,activeRing,x:0,z:0,fx:t?-1:1,fz:0,ry:0,mv:false,stun:0,cd:0,lunge:0,ph:Math.random()*6,hx:t?9:-9,hz:i?6:-6,spd:2.8/15,pw:.6,df:70,hr:1.2};
  loadPMDSprite(p);return p;
 }
 
@@ -2101,12 +2135,12 @@ function envApply(){
  const P=ENVPAL[stadiumMode]||ENVPAL.city,w=WXc,cl2=Math.min(1,w.cloud*.8),dk=1-w.dark*.62;
  skyU.uTop.value.set(P.top).lerp(GTOP,cl2).multiplyScalar(dk);
  skyU.uBot.value.set(P.bot).lerp(GBOT,cl2).multiplyScalar(dk);
- skyU.uSunC.value.set(P.sun);skyU.uSunD.value.set(P.dir[0],P.dir[1],P.dir[2]);skyU.uGlow.value=P.glow;
+ skyU.uSunC.value.set(P.sun);skyU.uSunD.value.copy(PixelArena.solar).normalize();skyU.uGlow.value=P.glow;
  skyU.uCloud.value=stadiumMode==='space'?0:w.cloud;skyU.uDark.value=w.dark;skyU.uFlash.value=thFlash;
  const fogK=Math.min(1,w.fog+.25*Math.min(1,w.rain)+.2*w.snow);
  S.fog.color.copy(skyU.uBot.value).lerp(FOGW,w.fog*.45);S.background.copy(S.fog.color);
  // La distancia de la cámara cambia en la entrada. La niebla debe quedar
- // detrás del balón y del público, incluso con la cámara cenital a 145 u.
+ // detrás del balón y del público, durante la transición al encuadre del partido.
  const focus=cam.position.length();
  S.fog.near=focus-mixn(0,23,fogK);
  S.fog.far=focus+mixn(280,87,fogK);
@@ -2464,7 +2498,7 @@ document.querySelectorAll('#weatherPick button').forEach(b=>b.onclick=()=>{
 envApply();
 const clk=new THREE.Clock();
 function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,clk.getDelta());guestFrame(dt);envTick(dt,t);refTick(dt,t);
- // Cámara de tiro libre: SOLO para el equipo que lo lanza (el rival conserva la cámara normal).
+ // El lanzador conserva las ayudas de puntería del tiro libre.
  const fvc=ready&&!over?fvNow():null,fkCam=!goalCelebration&&!!(fvc&&fkLoc(fvc));FKCAM=fkCam;
  if(AU.ambG)AU.ambG.gain.setTargetAtTime(ready?.03+(cheer>0?.22:0):0,AU.ctx.currentTime,.2);
  if(ready){
@@ -2521,7 +2555,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    const bs=Math.hypot(B.vx,B.vz),air=Math.max(0,B.h||0);
    const stretch=cl(bs*.10,0,.18),landing=air<.18&&Math.abs(B.vh||0)>.1?.07:0;
    ballM.scale.set(1+stretch,Math.max(.82,1-stretch*.55-landing),1-stretch*.32);
-   ballM.material.emissive.setHex(B.sup?0xff2200:0);ballSh.position.set(vb.x,.03,vb.z);ballSh.scale.setScalar(1/(1+(B.h||0)*.18));
+   ballM.material.emissive.setHex(B.sup?0xff2200:0);
   if(L4.on)l4HudTick();$('b1').style.width=sta*100+'%';$('b2').style.width=Math.min(100,charge*100)+'%';$('bp').style.width=power+'%';$('powerPct').textContent=Math.floor(power)+'%';$('powerBtn').style.display=ready?'block':'none';$('powerBtn').classList.toggle('readyPower',power>=100);$('powerBtn').disabled=power<100;$('b2').style.background=charge>=1?'#ff4d4d':'#ffd23f';
   $('clock').textContent=Math.max(0,Math.ceil(time/60));if(((t/16)|0)%2===0)drawMini();
   // Zoom y seguimiento suave del balón.
@@ -2540,8 +2574,8 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    const k=Math.max(0,Math.min(1,(p-.20)/.80)),ease=k*k*(3-2*k);
    const turn=Math.max(0,Math.min(1,(p-.60)/.40));
    cameraTopMix=turn*turn*(3-2*turn);
-   const wide=desktopView?.intro??CAM_ZOOM_INTRO;
-   const close=desktopView?.zoom??CAM_ZOOM_GAME;
+   const wide=matchView.intro;
+   const close=matchView.zoom;
    // En ventanas estrechas, esperar al giro antes de abrir el plano.
    nextZoom=wide+(close-wide)*(close<wide?cameraTopMix:ease);
    const alpha=Math.max(0,Math.min(1,p/.10,(.86-p)/.15));
@@ -2551,66 +2585,116 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
   }else{
    matchCountdownTick(dt);
    cameraTopMix=Math.min(1,cameraTopMix+dt*1.9);
-   if(fkCam)nextZoom=1.08;
-   else if(goalCelebration||(cameraCue&&cameraCue.kind==='goal'))nextZoom=1.10;
-   else if(cameraCue&&cameraCue.kind==='shot')nextZoom=1.08;
-   else if(cameraCue)nextZoom=1.06;
+   nextZoom=matchView.zoom;
   }
-  // El terreno ocupa casi toda la altura visible y conserva ambas porterías.
-  const maxWidthZoom=(cam.right-cam.left)/(HX*2+3);
-  const maxHeightZoom=(cam.top-cam.bottom)/(HZ*2+1);
-  if(!camIntroLeft)nextZoom=desktopView?desktopView.zoom:Math.min(nextZoom,Math.max(.75,Math.min(maxWidthZoom,maxHeightZoom)));
   targetZoom2D=nextZoom;
   const newZoom=cam.zoom+(targetZoom2D-cam.zoom)*(1-Math.exp(-dt*5.3));
   if(Math.abs(newZoom-cam.zoom)>.00001){cam.zoom=newZoom;cam.updateProjectionMatrix()}
   // Seguimiento discreto del balón, sin esconder grandes porciones de campo.
   const track=ready&&!over&&camIntroLeft===0;
-  const pan=desktopView?.pan??4.5;
-  const tx=track?cl((B.x||0)*(desktopView?.tracking??.17),-pan,pan):0;
-  const tz=track?cl((B.z||0)*.10,-1.8,1.8)*(desktopView ? .31 : 1):0;
+  const pan=matchView.pan;
+  const tx=track?cl((B.x||0)*matchView.tracking,-pan,pan):0;
+  const tz=track?cl((B.z||0)*.10,-1.8,1.8)*.39:0;
   const smooth=1-Math.exp(-dt*2.6);
   ballCamX+=(tx-ballCamX)*smooth;
   ballCamZ+=(tz-ballCamZ)*smooth;
   // Interpolación de posición, orientación y punto de interés.
-  const mix=cameraTopMix,view=desktopView;
-  const aimZ=(view?.lookZ??CAMERA_PLAY_LOOK.z);
-  const eyeZ=view?view.z+aimZ:CAMERA_PLAY_POS.z;
+  const mix=cameraTopMix,view=matchView;
+  const aimZ=view.lookZ;
+  const eyeZ=view.z+aimZ;
   cam.position.set(ballCamX,
-   CAMERA_2D_POS.y+((view?.y??CAMERA_PLAY_POS.y)-CAMERA_2D_POS.y)*mix,
+   CAMERA_2D_POS.y+(view.y-CAMERA_2D_POS.y)*mix,
    CAMERA_2D_POS.z+(eyeZ-CAMERA_2D_POS.z)*mix+ballCamZ);
   cam.up.set(0,1-mix,-mix).normalize();
   cam.lookAt(ballCamX,
-   CAMERA_2D_LOOK.y+(CAMERA_PLAY_LOOK.y-CAMERA_2D_LOOK.y)*mix,
+   CAMERA_2D_LOOK.y*(1-mix),
    CAMERA_2D_LOOK.z+(aimZ-CAMERA_2D_LOOK.z)*mix+ballCamZ);
-  arena.orient(mix*(view?.tilt??1));
+  arena.orient(mix*view.tilt);
   // Las láminas de Pokémon se orientan hacia la cámara para no quedar de canto.
   for(const p of P)if(p.spriteMesh){
    p.spriteMesh.quaternion.copy(cam.quaternion);
    if(p.visualTilt)p.spriteMesh.rotateZ(p.visualTilt);
   }
+  lightPlayers();
   updateCrowd(t,dt);
   if(conf.visible){for(let i=0;i<NC;i++){cp[i*3+1]-=.12;cp[i*3]+=Math.sin(t*.003+i)*.02}conf.geometry.attributes.position.needsUpdate=true;if(!cheer)conf.visible=false}
  }
- arena.tick(dt,t,WXc,cheer,!!desktopView);
+ arena.tick(dt,t,WXc,cheer,!matchView.touch);
  R.render(S,cam);
 }
 // ================= GRÁFICOS+ : sombras reales, estela y luz del balón, fuegos artificiales, marcador LED, reflectores =================
 const GFX={q:0,shake:0,flash:0,ledStr:'',ledT:-999,sx:0,sy:0,sz:0};
-const SUNPOS={city:[-18,27,15],classic:[16,30,10],sunset:[-34,11,10],beach:[24,34,12],volcano:[-8,16,-26],arctic:[-22,18,14],space:[-26,22,16],desert:[26,24,12]};
 const SPT=new THREE.Color(0xffffff),_WH=new THREE.Color(0xffffff),_V3=THREE.Vector3;
 
-// --- 1) sombras reales proyectadas por el sol (jugadores, balón y postes) ---
-R.shadowMap.type=THREE.PCFSoftShadowMap;
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;sun.shadow.radius=2.5;
-{const c=sun.shadow.camera;c.left=-46;c.right=46;c.top=34;c.bottom=-34;c.near=1;c.far=140;c.updateProjectionMatrix()}
 sun.target.position.set(0,0,0);S.add(sun.target);
-pitch.receiveShadow=true;ballM.castShadow=true;dmgM.receiveShadow=true;
-// El sprite es plano: un volumen invisible (colorWrite=false) con la silueta del Pokémon proyecta la sombra.
-const shpGeo=new THREE.SphereGeometry(1,14,10),shpMat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
-function shadowProxy(p){
- if(p.shProxy||!p.spriteMesh)return;
- const H=spriteTargetH(p.heightDm),m=new THREE.Mesh(shpGeo,shpMat);
- m.scale.set(p.hr*.62,H*.5,p.hr*.5);m.position.y=H*.5;m.castShadow=true;p.g.add(m);p.shProxy=m;
+// Warm the sun-facing edge of a sprite by one source texel. Blend into the
+// existing inks so thin outlines survive changes of weather and direction.
+function lightActor(sprite){
+ const mat=sprite.material;
+ const uniforms={uKey:{value:1},uPixel:{value:new THREE.Vector2()}};
+ mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
+   '#include <common>\nuniform vec2 uPixel;uniform float uKey;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+    float warmEdge=1.-texture2D(map,vUv+uPixel*vec2(-1.,1.)).a;
+    float coolEdge=1.-texture2D(map,vUv+uPixel*vec2(1.,-1.)).a;
+    float lightBand=smoothstep(.25,.79,vUv.y);
+    diffuseColor.rgb*=mix(vec3(.82,.85,.99),vec3(1.10,1.045,.99),lightBand);
+    diffuseColor.rgb+=vec3(.135,.078,.026)*warmEdge*uKey*(.27+.73*lightBand);
+    diffuseColor.rgb+=vec3(.007,.016,.05)*coolEdge*(1.-lightBand);
+   `);
+ };
+ mat.customProgramCacheKey=()=>'sunlit-actors-v1';
+ mat.needsUpdate=true;
+ return uniforms;
+}
+// The shadow plane uses the same animated texture as its owner, even when
+// substituting players or falling back to a single-frame sprite.
+function lightPlayers(){
+ const {x,y,z}=PixelArena.solar,dx=-x/y,dz=-z/y;
+ const level=PixelArena.sunshine(WXc);
+ for(const p of P){
+  const sprite=p.spriteMesh;
+  if(!sprite||!p.g.visible)continue;
+  if(!p.cast){
+   p.fill=lightActor(sprite);
+   const shadow=new THREE.Mesh(sprite.geometry,PixelArena.shadowInk(THREE,sprite.material.map));
+   shadow.name='Sombra del jugador';
+   shadow.matrixAutoUpdate=false;shadow.frustumCulled=false;
+   shadow.renderOrder=-3;p.g.add(shadow);p.cast=shadow;
+  }
+  const shadow=p.cast;
+  const image=sprite.material.map.image;
+  p.fill.uPixel.value.set(1/(image?.width||48),1/(image?.height||48));
+  p.fill.uKey.value=level;
+  const elevation=p.g.position.y+sprite.position.y;
+  const a=p.visualTilt||0,c=Math.cos(a),s=Math.sin(a);
+  const w=sprite.scale.x,h=sprite.scale.y;
+  // Orthogonal projection along the light rays onto y=0. A jump moves the
+  // silhouette away from the feet while keeping it on the playing surface.
+  shadow.matrix.set(
+   (c+dx*s)*w,(dx*c-s)*h,0,sprite.position.x+dx*elevation,
+   0,0,1,.034-p.g.position.y,
+   dz*s*w,dz*c*h,0,dz*elevation,
+   0,0,0,1);
+  shadow.matrixWorldNeedsUpdate=true;
+  shadow.material.opacity=(.17+.38*level)/(1+Math.max(0,elevation-(p.spOY||0))*.13);
+  shadow.material.map=sprite.material.map;
+  // Rotate the drawing around its feet instead of burying the lower part
+  // in the turf. The shadow above uses the original upright height.
+  const offset=p.spOY||0;
+  const q=cam.quaternion;
+  sprite.position.z=offset*2*q.x*q.w;
+  sprite.position.y-=offset*2*q.x*q.x;
+  p.foot.visible=true;p.foot.position.y=.04-p.g.position.y;
+  p.foot.material.opacity=.32/(1+Math.max(0,elevation-offset)*.72);
+  p.foot.scale.set(p.hr*.93,p.hr*.63,1);
+ }
+ const lift=ballM.position.y;
+ ballSh.position.set(ballM.position.x+dx*lift,.033,ballM.position.z+dz*lift);
+ ballSh.scale.set(1,1.42,1);
+ ballSh.material.opacity=(.24+.42*level)/(1+lift*.12);
 }
 
 // --- 2) estela, brillo y luz del balón (el súper tiro arde) ---
@@ -2695,7 +2779,7 @@ const flags=[],beams=[],beamU={uOp:{value:0},uH:{value:0}};
 const _ea=envApply;
 envApply=function(){
  _ea();
- const sp=SUNPOS[stadiumMode]||SUNPOS.city;sun.position.set(sp[0],sp[1],sp[2]);
+ sun.position.copy(PixelArena.solar);
  const w=WXc;beamU.uOp.value=GFX.q>=2?cl(.04+.5*(w.dark+(stadiumMode==='sunset'?.45:0)+w.fog*.5+Math.min(1,w.rain)*.3+w.snow*.2),0,.75):0;
  const br=cl(.62+.42*(sun.intensity*.55+(hemiL?hemiL.intensity*.45:.4)),.5,1.05);
  SPT.copy(sun.color).lerp(_WH,.55).multiplyScalar(br);
@@ -2901,7 +2985,7 @@ function gfxTick(dt,t){
  fwTick(dt);ringsTick(dt);
  if((t|0)%2===0)flags.forEach(f=>{const pos=f.geometry.attributes.position,ph=f.userData.ph;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+.475;pos.setZ(i,Math.sin(t*.008+x*6+ph)*.09*x)}pos.needsUpdate=true});
  if(!ready||!B)return;
- P.forEach(p=>{shadowProxy(p);if(p.spriteMesh&&p.spriteMesh.material&&p.spriteMesh.material.color)p.spriteMesh.material.color.copy(SPT)});
+ P.forEach(p=>{if(p.spriteMesh&&p.spriteMesh.material&&p.spriteMesh.material.color)p.spriteMesh.material.color.copy(SPT)});
  gtTick(dt,t);
  
 }
@@ -2915,9 +2999,8 @@ const _k0=kick;kick=function(p,dx,dz,pw,sup,cin){_k0(p,dx,dz,pw,sup,cin);if(sup&
 function applyQuality(){
  const q=cl(CFG.q|0||2,1,3);if(q===GFX.q)return;GFX.q=q;
  R.setPixelRatio(1);resizeCamera2D();
- const sh=q>=2;R.shadowMap.enabled=sh;sun.castShadow=sh;
- const ms=q>=3?2048:1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
- beams.forEach(b=>{b.visible=q>=2});ballSh.visible=!sh;
+ // Las sombras en el suelo usan las mismas siluetas en las tres calidades.
+ beams.forEach(b=>{b.visible=q>=2});
  S.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.needsUpdate=true})});
 }
 function gradeFilter(){const base=R.domElement.style.filter;if(GFX.q>=3)R.domElement.style.filter=(base&&base!=='none'?base+' ':'')+'contrast(1.07) saturate(1.14)'}
