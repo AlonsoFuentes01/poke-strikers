@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a1230">
-<link rel="preload" href="./assets/arena/cerezo-turf.webp" as="image">
+<link rel="preload" href="./assets/arena/puentes.webp" as="image">
 <title>Poké Strikers · Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -620,7 +620,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-3"></script>
-<script src="./stadium-pixel.js?v=luz-hd-3"></script>
+<script src="./stadium-pixel.js?v=puentes-1"></script>
 <script>
 const L={
  Kanto:{
@@ -813,7 +813,7 @@ function beginPlayersEntrance(){
   const entry={p,fromX,fromZ,toX:p.x,toZ:p.z,delay};
   p.g.visible=delay===0;
   p.x=p.px=fromX;p.z=p.pz=fromZ;p.mv=true;p.fx=0;p.fz=1;
-  p.g.position.set(fromX,PixelArena.entranceLift(fromZ),fromZ);
+  p.g.position.set(fromX,PixelArena.entranceLift(fromZ,stadiumMode),fromZ);
   return entry;
  });
 }
@@ -878,7 +878,7 @@ function resetCamera2D(){
 function resizeCamera2D(){
  const aspect=Math.max(.4,innerWidth/Math.max(1,innerHeight)),halfHeight=Math.max(18.3,27/aspect);
  // Usar el tipo de pantalla, no el último evento de ratón o mando.
- matchView=PixelArena.matchView(aspect,halfHeight,matchMedia('(pointer:coarse)').matches,true);
+ matchView=PixelArena.matchView(aspect,halfHeight,matchMedia('(pointer:coarse)').matches,true,stadiumMode==='city');
  cam.left=-halfHeight*aspect;cam.right=halfHeight*aspect;cam.top=halfHeight;cam.bottom=-halfHeight;
  if(matchView&&ready){
   if(camIntroLeft)cam.zoom=Math.max(matchView.intro,cam.zoom);
@@ -1050,16 +1050,21 @@ vec3 sunnyColor=uBiome<.5?vec3(1.38,1.16,.91):uBiome<1.5?vec3(1.3,1.16,.94):vec3
 vec3 sunColor=uBiome<.5?vec3(.145,.12,.013):uBiome<1.5?vec3(.125,.118,.008):vec3(.088,.13,.14);
 // Recover some midtones under the static painted shadows, then apply the
 // moving mask. Chalk, flowers and frosted markings retain their contrast.
-if(inside>.5&&uBiome<1.5&&pigment.g>pigment.b+.05&&chalk<.1){
- float intensity=clamp(pigment.g,.08,.85);
- diffuseColor.rgb*=mix(1.,clamp(.39/intensity,.59,1.69),.68);
+float grassMask=inside;
+if(uBiome<.5){
+ float excess=max(abs(vWP.x)-30.,abs(vWP.z)-18.);
+ grassMask=1.-smoothstep(.0,1.65,excess);
 }
-float caught=inside*(1.-chalk*.93);
+if(grassMask>.001&&uBiome<1.5&&pigment.g>pigment.b+.05&&chalk<.1){
+ float intensity=clamp(pigment.g,.08,.85);
+ diffuseColor.rgb*=mix(1.,clamp(.39/intensity,.59,1.69),.68*grassMask);
+}
+float caught=grassMask*(1.-chalk*.93);
 float wetLight=(1.-wxCover*.75)*(1.-wxPud*.78);
 vec3 day=diffuseColor.rgb*mix(vec3(1.),shadowColor,shade)*mix(vec3(1.),sunnyColor,powerLight);
 day+=sunColor*powerLight*(.18+.98*rays)*(.64+.49*mottled)*wetLight;
 day*=1.-.12*shore;
-diffuseColor.rgb=mix(diffuseColor.rgb,day,clamp(caught+.34*(1.-inside),0.,1.));
+diffuseColor.rgb=mix(diffuseColor.rgb,day,clamp(caught+.34*(1.-grassMask),0.,1.));
 if(uBiome>1.5){
  float crystal=step(.977,pH(ground+21.))*smoothstep(.75,.94,canopy*.46+mottled*.54);
  diffuseColor.rgb+=vec3(.55,.85,.89)*crystal*inside;
@@ -1069,7 +1074,7 @@ if(uBiome>1.5){
 }
 // Side currents enter the foreground pool. No rectangular end cap.
 // Sampling and foam are in pitch space, independent of camera zoom.
-if(inside<.5){
+if(inside<.5&&uBiome>.5){
  float X=abs(ground.x),z=ground.y;
  float farBank=38.6+.73*sin(z*.56)+.79*sin(z*.97+ground.x*.5)+2.6*(pN(ground*.5)-.45)+max(z-20.,0.)*.52;
  float bank=smoothstep(-.6,1.2,farBank-X);
@@ -1112,7 +1117,7 @@ if(inside<.5){
    vec2 uv=vec2(ground.x*.52,z*1.6);
    float caustic=pN(uv+vec2(uTime*.78,bend*.39-uTime*.39));
    float crest=smoothstep(.68,.82,caustic*.68+ripple*.32);
-   vec3 tint=uBiome<.5?vec3(.007,.22,.27):vec3(.012,.134,.33);
+   vec3 tint=vec3(.012,.134,.33);
    float shine=step(.73,.47*caustic+.53*pN(vec2(ground.x*.81,z*5.3)+uTime*.83));
    vec3 waves=tint*(.35+.89*caustic+.46*ripple)+vec3(.16,.38,.5)*crest+vec3(.23,.38,.46)*shine;
    waves+=vec3(.07,.16,.17)*ripple*(1.-smoothstep(.1,1.95,min(abs(X-33.7),abs(z-28.))));
@@ -1120,7 +1125,36 @@ if(inside<.5){
   }
  }
 }
-diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.79*inside);`)
+diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.79*inside);
+// Ciudad has one hand-aligned shoreline. Sample the colour of the canal
+// instead of drawing a rectangular blue overlay across the stone and ivy.
+if(uBiome<.5){
+ vec2 g=abs(vWP.xz);
+ if(inside<.5){
+  float aqua=smoothstep(.024,.14,min(pigment.g,pigment.b)-pigment.r);
+  float water=aqua*smoothstep(.018,.15,pigment.b);
+  float sideCurrent=smoothstep(28.,35.,g.x)*(1.-smoothstep(17.,35.,vWP.z));
+  vec2 motion=mix(vec2(.67,.18),vec2(.07,-.86),sideCurrent)*uTime;
+  float caustic=pN(ground*vec2(.52,1.6)+motion);
+  float ripple=pN(ground*vec2(.81,5.3)+motion*1.6);
+  float shine=smoothstep(.67,.78,.47*caustic+.53*ripple);
+  vec3 stream=pigment*(.85+.33*caustic)+vec3(.12,.25,.29)*shine;
+  diffuseColor.rgb=mix(diffuseColor.rgb,stream*(1.-.24*uCloud),water);
+ }
+ // White paint is in match coordinates. No field lines in the artwork.
+ vec2 box=abs(vWP.xz);
+ float outline=abs(max(box.x-30.,box.y-18.));
+ float area=abs(max(21.35-box.x,box.y-9.));
+ float keeper=abs(max(26.1-box.x,box.y-5.5));
+ float marking=min(min(area,keeper),min(box.x,abs(length(box)-5.24)));
+ float spot=min(length(box-vec2(23.7,0.)),length(box));
+ float dist=min(outline,max(max(box.x-30.,box.y-18.),min(marking,spot-.084)));
+ float edgeWidth=clamp(max(fwidth(vWP.x),fwidth(vWP.z))*.45,.013,.134);
+ float ink=1.-smoothstep(.111-edgeWidth,.111+edgeWidth,dist);
+ vec3 whitewash=vec3(1.,.945,.708)*(.83+.13*powerLight+.04*pH(ground));
+ diffuseColor.rgb=mix(diffuseColor.rgb,whitewash,ink*.965);
+}
+`)
  .replace('#include <output_fragment>',`// Conservar los colores pintados, las sombras proyectadas y los reflejos de lluvia.
  outgoingLight=diffuseColor.rgb*.72+outgoingLight*.35;
  outgoingLight=mix(outgoingLight,vec3(.62,.73,.84),.15*uMist);
@@ -1128,8 +1162,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pigment,chalk*.79*inside);`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.39,uWet*.75);roughnessFactor=mix(roughnessFactor,.22,wxPud);');
 };
 pitchMat.onBeforeCompile=wxPatch;
-pitchMat.customProgramCacheKey=()=>'sun-channels-3';
-const pitch=new THREE.Mesh(new THREE.PlaneGeometry(160,96),pitchMat);
+pitchMat.customProgramCacheKey=()=>'puentes-1';
+const plainPitch=new THREE.PlaneGeometry(160,96);
+const pitch=new THREE.Mesh(plainPitch,pitchMat);
 pitch.rotation.x=-Math.PI/2;pitch.position.z=16;S.add(pitch);
 // balón Poké
 const bc=document.createElement('canvas');bc.width=256;bc.height=128;const b2=bc.getContext('2d');b2.fillStyle='#e63946';b2.fillRect(0,0,256,64);b2.fillStyle='#fff';b2.fillRect(0,64,256,64);b2.fillStyle='#111';b2.fillRect(0,58,256,12);
@@ -2301,9 +2336,13 @@ function buildStadium(mode='city'){
  cityG.clear();
  for(const texture of SCENIC_TEXTURES)texture.dispose();
  SCENIC_TEXTURES.length=0;
+ if(arena?.ground)arena.ground.dispose();
+ const changeCity=(stadiumMode==='city')!==(selected==='city');
  stadiumMode=selected;skyM.visible=false;
+ if(changeCity&&typeof resizeCamera2D==='function')resizeCamera2D();
  pitchU.biome.value=selected==='volcano'?1:selected==='glacier'?2:0;
  arena=PixelArena.build({THREE,cityG,mode:selected,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES});
+ pitch.geometry=arena.ground||plainPitch;
  arrangeStadiumCrowd();
  syncBiomeWeather();envApply();envChipUpdate();
 }
@@ -2621,7 +2660,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
     if(goalCelebration.elapsed>.6&&!goalCelebration.hasJumped)goalJump();
    }
    const u=user();
-  P.forEach(p=>{const _ix=p.px==null?p.x:p.px+(p.x-p.px)*alpha,_iz=p.pz==null?p.z:p.pz+(p.z-p.pz)*alpha;p.g.position.set(_ix,(p.introBob||0)+(stadiumEntrance?PixelArena.entranceLift(_iz):0),_iz);
+  P.forEach(p=>{const _ix=p.px==null?p.x:p.px+(p.x-p.px)*alpha,_iz=p.pz==null?p.z:p.pz+(p.z-p.pz)*alpha;p.g.position.set(_ix,(p.introBob||0)+(stadiumEntrance?PixelArena.entranceLift(_iz,stadiumMode):0),_iz);
    if(goalCelebration&&goalCelebration.player===p){
     const j=goalCelebration.jumpT;
     p.g.position.y=j>=0&&j<.66?Math.sin(Math.PI*j/.66)*1.6:0;
@@ -2715,7 +2754,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
    const follow=cl((powerLens.age-.25)/.48,0,1);
    const x=p.x+(B.x-p.x)*follow,z=p.z+(B.z-p.z)*follow;
    const lead=powerLens.dir*2.4;
-   const limit=Math.min(25,74-cam.right/cam.zoom);
+   const limit=Math.max(0,Math.min(25,(stadiumMode==="city"?43:74)-cam.right/cam.zoom));
    tx+=(cl(x*.86+lead,-limit,limit)-tx)*focus;
    tz+=((z-3.1-matchView.lookZ)-tz)*focus;
   }
@@ -2825,7 +2864,7 @@ function lightPlayers(){
   const q=cam.quaternion;
   sprite.position.z=offset*2*q.x*q.w;
   sprite.position.y-=offset*2*q.x*q.x;
-  const slope=stadiumEntrance?PixelArena.entranceLift(p.g.position.z):0;
+  const slope=stadiumEntrance?PixelArena.entranceLift(p.g.position.z,stadiumMode):0;
   p.foot.visible=true;p.foot.position.y=.04+slope-p.g.position.y;
   p.foot.material.opacity=.32/(1+Math.max(0,elevation-offset)*.72);
   p.foot.scale.set(p.hr*.93,p.hr*.63,1);

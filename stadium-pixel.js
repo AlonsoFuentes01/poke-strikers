@@ -3,7 +3,7 @@
 (function(global){
 'use strict';
 const art='./assets/arena/';
-const plates={volcano:'jungle',city:'cerezo',glacier:'aurora'};
+const plates={volcano:'jungle',city:'puentes',glacier:'aurora'};
 const themes={
  city:{
   sprites:[[3,2,61,64],[70,4,64,62],[138,27,64,39],[221,2,33,64]],
@@ -26,7 +26,23 @@ const themes={
 };
 // A low broadcast angle keeps both goals the same size. The taller desktop
 // frame can reveal more of the terraces. Wide phones retain a closer crop.
-function matchView(aspect,halfHeight,touch,forest=false){
+function matchView(aspect,halfHeight,touch,forest=false,city=false){
+ if(city){
+  // The two arches are 70 units apart. Leave a margin at either end
+  // while preserving the closer crop on short touch screens.
+  const span=Math.min(67,Math.max(26,84.8/aspect),Math.max(touch?32.3:35.5,(touch?74.2:80.4)/aspect));
+  const halfWidth=.5*span*aspect;
+  const depth=Math.min(.63,(touch ? .463 : citySin)+Math.max(0,span-46)*.007);
+  const offset=Math.min(4.05,span*.5-depth*18-3.04);
+  const introSpan=Math.max(span+1.2,Math.min(54,Math.max(42,88/aspect)));
+  return {
+   zoom:2*halfHeight/span,intro:Math.max(2*halfHeight/introSpan,2*halfHeight/Math.max(26,85.8/aspect)),
+   y:145*depth,z:145*Math.sqrt(1-depth*depth),lookZ:-offset/depth,
+   tilt:Math.asin(depth)/1.39,touch,
+   pan:halfWidth<33?33-halfWidth:Math.max(0,Math.min(2.55,42.96-halfWidth)),
+   tracking:Math.max(.09,(33-halfWidth)/30)
+  };
+ }
  const span=Math.min(68.5,Math.max(touch?32.3:35.5,68.5/aspect));
  const halfWidth=span*aspect*.5;
  const depth=Math.min(.69,(forest?(touch ? .468 : .445):touch ? .555 : .525)+Math.max(0,span-39)*.006);
@@ -46,7 +62,7 @@ function matchView(aspect,halfHeight,touch,forest=false){
 function cards(){
  for(const button of document.querySelectorAll('#stadiumPick [data-stadium]')){
   const id=button.dataset.stadium;
-  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+plates[id]+'-rim.webp'+'")');
+  if(themes[id])button.style.setProperty('--md-thumb','url("'+art+plates[id]+(id==='city'?'.webp':'-rim.webp')+'")');
  }
 }
 
@@ -81,6 +97,124 @@ function batch(T,root,name,params={}){
  return {quad,block,finish};
 }
 
+// Ciudad: the banks, water, bridge openings and bleachers share a single
+// atlas. Both halves use the same vertices at the foot of the steps.
+// (u,v) are atlas pixels. The two touchlines remain at z = ±18.
+const cityWidth=1672,cityHeight=941,cityScale=1160/60;
+const citySin=.449,cityCos=Math.sqrt(1-citySin*citySin),cityJoin=390;
+const cityRows=[
+ // v, depth of shelf, depth of walk-in lane
+ [0,33,33],[179,30.5,30.5],[210,27.77,29.43],
+ [262,27.54,28.45],[285,25,27.8],[327,24.75,23.85],
+ [340,23.14,22.78],[377,19.67,19.54],[390,18.49,18.49]
+];
+function cityRamp(v,i){
+ const [v0,a,p]=cityRows[i-1],[v1,b,q]=cityRows[i],f=(v-v0)/(v1-v0);
+ return [a+(b-a)*f,p+(q-p)*f];
+}
+function cityLift(z){
+ const i=cityRows.findIndex((r,j)=>j>0&&r[2]<=-z);
+ if(i<1)return 0;
+ const [a,,p]=cityRows[i-1],[b,,q]=cityRows[i];
+ return Math.max(0,cityPoint(836,a+(b-a)*(-z-p)/(q-p))[1]);
+}
+function ramp(a,b,x){
+ const v=Math.max(0,Math.min(1,(x-a)/(b-a)));
+ return v*v*(3-2*v);
+}
+// Survey of the two irregular stone edges. The grass is level right out
+// to the goal posts. The canal sits lower, outside the playing rectangle.
+const quay=[
+ [300,146,1526],[352,181,1554],[389,181,1504],
+ [439,122,1574],[507,143,1603],[572,95,1552],[614,51,1559],
+ [684,73,1596],[729,100,1575],[764,139,1515],[821,199,1466]
+];
+function cityPoint(u,v){
+ const x=(u-836)/cityScale;
+ // The orthographic projection is calibrated at the normal viewing angle.
+ // Each change in height is paired with depth so stone never slides off grass.
+ const viewY=(550.5-v)/cityScale;
+ if(v<cityJoin){
+  const j=cityRows.findIndex((r,k)=>k>0&&r[0]>=v);
+  const [shelf,stairs]=cityRamp(v,j);
+  const drive=1-ramp(90,140,Math.abs(u-836));
+  const depth=shelf+(stairs-shelf)*drive;
+  const level=(viewY-depth*citySin)/cityCos;
+  if(v<298)return [x,level,-depth];
+  if(Math.abs(x)<30.4){
+   const y=level*(1-ramp(383,390,v));
+   return [x,y,(cityCos*y-viewY)/citySin];
+  }
+ }
+ let j=1;
+ while(j<quay.length-1&&quay[j][0]<v)j++;
+ const [a,l,r]=quay[j-1],[b,L,R]=quay[j];
+ const f=Math.max(0,Math.min(1,(v-a)/(b-a)));
+ const side=Math.min(u-(l+(L-l)*f),r+(R-r)*f-u);
+ const rim=1-ramp(-12,26,side);
+ const front=ramp(749,817,v);
+ const water=-1.95*Math.max(front,rim*ramp(307,371,v));
+ let y=water;
+ if(v<cityJoin){
+  const j=cityRows.findIndex((r,k)=>k>0&&r[0]>=v);
+  const rise=(viewY-cityRamp(v,j)[0]*citySin)/cityCos;
+  y+=rise*(1-ramp(302,372,v)*rim)*(1-ramp(383,390,v));
+ }
+ return [x,y,(cityCos*y-viewY)/citySin];
+}
+// The grid is sparse on the playable grass, denser near the banks.
+// A single strip at the waterline and one above it, independent of zoom.
+function cityGrid(T,lower){
+ const xs=[-726,-395,-138,0];
+ for(let j=8;j<=264;j+=8)xs.push(j);
+ for(let j=292;j<=1380;j+=32)xs.push(j);
+ xs.push(690,732,746,836,926,940,982,1416);
+ for(let j=1424;j<1672;j+=8)xs.push(j);
+ xs.push(1672,1810,2067,2398);
+ xs.sort((a,b)=>a-b);
+ const cols=[...new Set(xs)];
+ const rows=lower?[390,394,404,419,432,443,475,496,507,520,544,565,581,600,620,656,683,707,721,730,741,749,760,772,784,798,812,821,830,869,909,941,1011,1081,1151,1221]:
+  [-400,-200,-80,0,97,179,210,262,285,298,308,318,327,340,349,355,361,370,377,383,390];
+ const xyz=[],uv=[],rgb=[],tri=[],normals=[];
+ const nx=cols.length;
+ for(let j=0;j<rows.length;j++){
+  const v=rows[j];
+  for(let i=0;i<nx;i++){
+   const u=cols[i],n=j*nx+i;
+   const [x,y,z]=cityPoint(u,v);
+   // The pitch is rotated -90 degrees about X and translated to z=16.
+   if(lower)xyz.push(x,16-z,y);
+   else xyz.push(x,y,z);
+   normals.push(0,0,1);
+   // Beyond the visible banks, extend just the outer foliage and water.
+   // Never mirror the bridge, gate or its reflection.
+   const ux=u<0?(i%2?0:86):u>1672?1672-((nx-i)%2===1?86:0):u;
+   const vy=v<=941?v:941-(Math.round((v-941)/70)%2)*64;
+   uv.push(ux/cityWidth,1-vy/cityHeight);
+   const dim=1-.47*ramp(836,1330,Math.abs(u-836))-.28*ramp(941,1221,v);
+   rgb.push(dim,dim,dim);
+   if(j&&i)tri.push(n-nx-1,n-1,n,n-nx-1,n,n-nx);
+  }
+ }
+ const mesh=new T.BufferGeometry();
+ mesh.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ mesh.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ mesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+ mesh.setIndex(tri);
+ return mesh;
+}
+function cityTerraces(T,root,map,shade){
+ const mat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false});
+ const gate=new T.Mesh(cityGrid(T,false),mat);
+ gate.name='Terrazas';root.add(gate);
+ for(const {x,y,z,scale} of calderaSeats('city')){
+  shade.block(x,y+.008,z,scale*1.31,0,.38,0x152a23);
+  shade.block(x,y+.006,z+.25,scale*.86,0,.13,0x152a23);
+ }
+ return gate;
+}
+
 // Caldera HD. A shared surface for spectators, substitutes and the walk-in.
 // Source rows, distance to the rock at each row, and depth in the tunnel.
 // The meadow, bare cliff faces and stairs have different slopes as the
@@ -100,7 +234,8 @@ function calderaPoint(u,v){
  const depth=shelf+(path-shelf)*gate;
  return [(u-836)/meadowScale,.012+((406-v)/meadowScale-(depth-18.44)*.445)/.89553,-depth];
 }
-function entranceLift(z){
+function entranceLift(z,mode){
+ if(mode==='city')return cityLift(z);
  if(z>=-18.44)return 0;
  const i=rimProfile.findIndex((row,k)=>k>0&&row[2]<=-z);
  if(i<1)return 0;
@@ -145,8 +280,8 @@ const calderaGroups=[
  [[1063,278,8],[1143,272,12],[1187,278,13]],
  [[1264,269,6],[1307,278,14]]
 ];
-function calderaAnchor(u,v){
- const [x,y,z]=calderaPoint(u,v);
+function calderaAnchor(u,v,mode){
+ const [x,y,z]=mode==='city'?cityPoint(u,v):calderaPoint(u,v);
  return {x,y:y+.039,z:z+.14};
 }
 // Locations are authored on the individual ledges, measured in atlas pixels.
@@ -154,15 +289,15 @@ function calderaAnchor(u,v){
 const terraceLayout={
  city:{
   seats:[
-   [[336,197,3],[379,201,11],[429,196,4],[477,197,6]],
-   [[1185,198,8],[1232,197,7],[1302,195,0],[1347,199,5]],
-   [[286,283,1],[333,281,13],[381,286,10]],
-   [[479,280,12],[524,284,8],[602,281,2],[651,286,7]],
-   [[1018,279,14],[1066,284,4],[1141,281,3],[1184,286,9]],
-   [[1281,283,11],[1326,280,1],[1378,284,13]]
+   [[389,202,3],[428,205,0],[485,200,4],[524,203,6]],
+   [[1167,201,8],[1214,205,7],[1264,201,0],[1305,203,5]],
+   [[365,278,1],[404,272,13],[450,279,10]],
+   [[527,274,12],[570,278,8],[636,273,2],[679,276,7]],
+   [[990,271,14],[1036,276,4],[1114,275,3],[1156,278,9]],
+   [[1205,276,11],[1251,272,1],[1292,278,13]]
   ],
-  bench:[[[337,353],[426,349],[521,351],[616,353]],[[1104,352],[1195,351],[1287,349],[1378,352]]],
-  lights:[[769,220,0xffac48,2.6],[666,94,0xffcf74,1.79]]
+  bench:[[[399,336],[480,333],[563,337],[649,335]],[[1047,333],[1134,336],[1210,334],[1286,337]]],
+  lights:[[778,219,0xffac48,2.6],[695,111,0xffcf74,1.79]]
  },
  glacier:{
   seats:[
@@ -180,7 +315,7 @@ const terraceLayout={
 
 function calderaSeats(mode){
  return (terraceLayout[mode]?.seats||calderaGroups).flatMap((group,g)=>group.map(([u,v,slot],i)=>({
-  ...calderaAnchor(u,v),slot,row:v<245?1:0,
+  ...calderaAnchor(u,v,mode),slot,row:v<245?1:0,
   scale:[.94,.81,.95,.84,.97,.88,1][(3*g+i)%7]*(v<245?.9:1),
   phase:g*3.11+i*2.47
  })));
@@ -191,7 +326,7 @@ const calderaBenches=[
  [[1127,346],[1211,345],[1295,347],[1380,344]]
 ];
 function calderaBench(team,index,mode){
- return calderaAnchor(...(terraceLayout[mode]?.bench||calderaBenches)[team][index+1]);
+ return calderaAnchor(...(terraceLayout[mode]?.bench||calderaBenches)[team][index+1],mode);
 }
 
 function terraces(T,root,stone,shade,theme,random){
@@ -469,36 +604,34 @@ if(uPart>3.5){
    float icicle=smoothstep(.11,.58,diffuseColor.b-diffuseColor.r);
    diffuseColor.rgb+=vec3(.025,.16,.24)*icicle*smoothstep(.78,1.,sunbeam)*(.58+.42*sin(p.x*4.+uClock));
   }else{
-   if(at.y<.024){
+   if(at.y<.033){
     vec2 uv=p*vec2(.125,.32)-vec2(breeze*.33,0.);
     float cover=.58*skyNoise(uv)+.27*skyNoise(uv*2.36)+.15*skyNoise(uv*5.14);
-    vec3 sky=mix(vec3(.19,.69,1.),vec3(.025,.29,.84),smoothstep(.0,.38,-at.y));
     vec3 clouds=mix(vec3(.55,.82,1.),vec3(1.,.985,.94),smoothstep(.52,.66,cover));
-    sky=mix(sky,clouds,smoothstep(.512,.538,cover));
-    float hills=.024+.098*skyNoise(p.xx*.116)+.029*skyNoise(p.xx*.62);
-    float brush=skyNoise(p*.96)*.59+skyNoise(p*3.8)*.41;
-    if(at.y> -hills)sky=mix(vec3(.095,.33,.41),vec3(.23,.62,.58),brush);
-    float crest=.010+.033*skyNoise(vec2(p.x*.39,1.52));
-    if(at.y> -crest)sky=mix(vec3(.03,.18,.11),vec3(.33,.63,.12),smoothstep(.29,.75,brush));
-    bool openSky=diffuseColor.b>diffuseColor.r*1.49&&diffuseColor.b>.6&&diffuseColor.g>.36;
-    if(at.y<0.||openSky)diffuseColor.rgb=sky;
-    if(abs(p.x)>27.){
-     float top=.13*skyNoise(vec2(p.x*.46,3.8))+.046*brush-.028;
-     float height=top*smoothstep(27.,32.,abs(p.x));
-     if(at.y> -height&&height>.003){
-      float sunSpot=.49*skyNoise(p*.84)+.31*skyNoise(p*3.64)+.20*skyHash(p);
-      vec3 cherry=mix(vec3(.42,.04,.14),vec3(1.,.33,.61),smoothstep(.20,.52,sunSpot));
-      diffuseColor.rgb=mix(cherry,vec3(1.,.86,.89),smoothstep(.52,.68,sunSpot));
-     }
-    }
+    // Continue the painted sky above the skyline. Near the trees,
+    // sample the petals along a curved outline rather than a flat cut.
+    float h=max(0.,-at.y);
+    float rim=abs(at.x-.5);
+    vec2 sampleUV=vec2(at.x,1.-h);
+    float tree=smoothstep(.409,.456,rim);
+    sampleUV.x+=sign(.5-at.x)*h*(1.18+tree*.5);
+    vec3 crown=texture2D(map,sampleUV).rgb;
+    float edge=rim-.44-h*1.53+.032*(skyNoise(p*.88)-.5);
+    float petals=step(0.,edge)*step(h,.05)*step(at.y,0.);
+    vec3 horizon=mix(vec3(.012,.25,.93),vec3(.009,.12,.63),smoothstep(.0,.31,h));
+    vec3 openSky=mix(horizon,clouds,smoothstep(.54,.59,cover));
+    float blue=smoothstep(.44,.68,diffuseColor.b)*smoothstep(.12,.19,diffuseColor.g);
+    float skyMask=at.y<0.?1.:blue*(1.-smoothstep(.0,.033,at.y))*(1.-smoothstep(.394,.458,rim));
+    vec3 paint=mix(diffuseColor.rgb,openSky,skyMask);
+    diffuseColor.rgb=mix(paint,crown,petals);
    }
    float flower=step(diffuseColor.g*1.35,diffuseColor.r)*step(.18,diffuseColor.b);
    float leaf=smoothstep(.08,.29,diffuseColor.g-diffuseColor.r);
-   if(at.y>.01&&abs(point.x)>21.&&flower+leaf>.5){
+   if(at.y>.01&&at.y<.28&&abs(point.x)>21.&&flower+leaf>.5){
     float sway=sin(.89*p.x+.68*p.y+uClock*1.6)*1.5+.74*sin(1.62*p.y+uClock*2.);
     diffuseColor.rgb=texture2D(map,vUv+vec2(floor(sway)/1672.,0.)).rgb;
    }
-   diffuseColor.rgb*=vec3(1.05,.97,.97)*(.79+.21*sunbeam);
+   diffuseColor.rgb*=mix(vec3(1.05,.97,.97)*(.79+.21*sunbeam),vec3(.94,.94,.97),smoothstep(.37,.414,at.y));
    diffuseColor.rgb+=vec3(.085,.052,.019)*sunbeam*(flower+leaf)*(.72+uShow);
   }
   diffuseColor.rgb*=.73+.27*uSun;
@@ -581,7 +714,7 @@ if(uPart>3.5){
 }
 `);
  };
- mat.customProgramCacheKey=()=>'living-terraces-3';
+ mat.customProgramCacheKey=()=>'living-terraces-4';
 }
 
 // The viewer is on +Z. The morning sun comes from over the left shoulder.
@@ -689,7 +822,7 @@ function lanterns(T,root,mode,props,textures){
    lantern(fx,fy,fz+.25,5.1,0xff6413,true);
   }
   if(!hot)for(const [u,v,color,size] of terraceLayout[mode].lights){
-   const [x,y,z]=calderaPoint(side<0?u:1672-u,v);
+   const [x,y,z]=(mode==='city'?cityPoint:calderaPoint)(side<0?u:1672-u,v);
    lantern(x,y,z+.4,size,color,true);
   }
  }
@@ -806,13 +939,15 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   tex.generateMipmaps=false;SCENIC_TEXTURES.push(tex);
   return tex;
  }
- pitchMat.map=texture(plates[mode]+'-turf.webp');
+ const city=mode==='city';
+ const district=city?texture('puentes.webp'):null;
+ pitchMat.map=district||texture(plates[mode]+'-turf.webp');
  pitchMat.needsUpdate=true;
 
  const stone=batch(T,root,'Gradas y porterías');
  const block=stone.block;
  const shade=batch(T,root,'Sombras de contacto',{transparent:true,opacity:.38,depthWrite:false});
- const gate=calderaLedges(T,root,texture(plates[mode]+'-rim.webp'),shade,mode);
+ const gate=city?cityTerraces(T,root,district,shade):calderaLedges(T,root,texture(plates[mode]+'-rim.webp'),shade,mode);
  const grove=batch(T,root,'Vegetación y rocas',{map:texture('grove.png'),alphaTest:.53});
  const leaves=[];
  function prop(id,x,z,h,flip=false){
@@ -829,7 +964,16 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  }
  // Frame the outer banks with trees and outcrops.
  for(const sign of [-1,1]){
-  const tree=i=>mode==='city'&&i%4===1?1:0;
+  if(city){
+   // Trees frame the outer side of the canal. Keep their crowns and
+   // contact shadows off the mouths of the two bridges.
+   for(let i=0;i<13;i++){
+    const z=-17+i*4.9+random()*1.8;
+    prop(i%4===1?1:0,sign*(47.7+random()*1.48),z,7.4+random()*2.2,i%2===0);
+   }
+   continue;
+  }
+  const tree=()=>0;
   const rock=ice?1:2;
   if(hot){
    // A broken rock lip and glints straddle the edge of the two surfaces.
@@ -948,7 +1092,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   const b=Math.min(1,Math.max(0,(opening-.19)/.63));
   return .33+.67*b*b*(3-2*b);
  }
- return {orient,tick,leafLight};
+ return {orient,tick,leafLight,ground:city?cityGrid(T,true):null};
 
 }
 global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,matchEvent,calderaSeats,calderaBench,entranceLift};
