@@ -172,7 +172,8 @@ body.netHost #cols section:nth-child(2),body.netGuest #cols section:nth-child(2)
 body:not(.playing) #netChip{display:none!important}
 #online{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:#050a1cdd}
 #online.open{display:flex}
-#onBox{width:min(92vw,440px);background:#0f1b3d;border:2px solid #ffffff33;border-radius:18px;padding:20px 24px;box-shadow:0 20px 60px #000a;text-align:center}
+body.netHost #wiz .wzSide,body.netGuest #wiz .wzSide{display:none!important}
+#onBox{max-height:94dvh;overflow:auto;box-sizing:border-box;width:min(92vw,440px);background:#0f1b3d;border:2px solid #ffffff33;border-radius:18px;padding:20px 24px;box-shadow:0 20px 60px #000a;text-align:center}
 #onBox h2{margin:0 0 14px;font:22px Bungee,Impact,sans-serif;color:#ffd23f}
 .onOr{margin:10px 0;opacity:.7;font-weight:800}
 .onJoin{display:flex;gap:8px;justify-content:center}
@@ -618,7 +619,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-4"></script>
 <script src="./stadium-pixel.js?v=visitas-1"></script>
 <script>
@@ -3386,7 +3387,7 @@ function netRegTeam(m){
 // ================= ONLINE (WebRTC con PeerJS) =================
 // El anfitrión (equipo izquierdo) corre toda la simulación. El invitado (equipo derecho) envía sus controles y
 // recibe ~30 estados por segundo; ve el campo espejado para atacar siempre hacia la derecha.
-const NET={role:'off',open:false,conn:null,peer:null,code:'',peerTeam:null,myTeam:null,guestReady:false,evq:[],inq:[],inFwd:0,lastRx:0,lastSend:0,lastPing:0,lastInput:0,ping:0,tries:0,joinT:0,myReady:false,peerReady:false};
+const NET={generation:0,role:'off',open:false,conn:null,peer:null,code:'',peerTeam:null,myTeam:null,guestReady:false,evq:[],inq:[],inFwd:0,lastRx:0,lastSend:0,lastPing:0,lastInput:0,ping:0,tries:0,joinT:0,myReady:false,peerReady:false};
 const NETG={snap:null,flip:false,ctl:-1,msg:null,mc:null,mx:0,mz:0,pending:null};
 const RH={mx:0,mz:0,sp:false,sta:1,power:0,boost:0,alt:false}; // estado del jugador remoto (equipo 1) en el anfitrión
 const r2=v=>Math.round(v*100)/100;
@@ -3487,7 +3488,7 @@ function netRecv(m){
   case's':if(NET.role==='guest')netSnapApply(m);break;
   case'i':if(NET.role==='host'){RH.mx=cl(+m.mx||0,-1,1);RH.mz=cl(+m.mz||0,-1,1);RH.sp=!!m.sp;NET.lastInput=Date.now()}break;
   case'e':if(m.a==='cj'){if(NET.role==='host'&&goalCelebration&&goalCelebration.player.t===1)goalJump();}else if(m.a==='sub'){if(NET.role==='host'&&ready&&!over&&subAllowed(1,m.fi|0))if(doSub(1,m.fi|0,m.bi|0))NET.evq.push(['sub',1,m.fi|0,m.bi|0])}else if(NET.role==='host'&&ready&&!freeze&&!over&&NET.inq.length<20)NET.inq.push(m);break;
-  case'team':netRegTeam(m);NET.peerTeam=teamOk(m.k)?m.k:null;netBarRender();break;
+  case'team':netRegTeam(m);NET.peerTeam=teamOk(m.k)?m.k:null;netBarRender();netCheckStart();break;
   case'ready':NET.peerReady=!!m.v;netBarRender();updateReadyUI();netCheckStart();break;
   case'start':if(NET.role==='guest')guestStart(m);break;
   case'rdy':if(NET.role==='host'){NET.guestReady=true;if(ready&&$('msg').textContent==='ESPERANDO AL RIVAL…'){$('msg').textContent='';if(camIntroLeft<=0)sfx('whistle')}}break;
@@ -3507,42 +3508,99 @@ function netTick(now){
 }
 function netAttach(conn){
  NET.conn=conn;
- conn.on('open',()=>{clearTimeout(NET.joinT);NET.open=true;NET.tries=0;NET.lastRx=Date.now();NET.lastInput=Date.now();
+ const current=()=>NET.conn===conn;
+ function lost(msg){
+  if(!current())return;
+  if(NET.open)return netClosed(msg);
+  clearTimeout(NET.joinT);NET.conn=null;
+  try{conn.close()}catch(e){}
+  if(NET.role==='host')onStatus('El invitado no logró entrar. Puede reintentar con el mismo código.',1);
+  else roomFail(msg);
+ }
+ NET.joinT=setTimeout(()=>lost('La conexión directa tardó demasiado. Reintenta o cambia de red.'),15000);
+ conn.on('open',()=>{
+  if(!current()||NET.open)return;
+  clearTimeout(NET.joinT);NET.open=true;NET.lastRx=NET.lastInput=Date.now();
   if(NET.role==='guest')NET.myTeam=sel[0];
-  netSend(teamMsg());$('online').classList.remove('open');netBarRender();_toast('🌐 Conectado');updNetChip()});
- conn.on('data',netRecv);conn.on('close',()=>netClosed('El rival se desconectó'));conn.on('error',()=>netClosed('Error de conexión'));
+  netSend(teamMsg());$('online').classList.remove('open');netBarRender();
+  $('cols').classList.remove('s1');$('cols').classList.add('s0');
+  document.querySelector('.wzSide button[data-side="0"]')?.click();window.wizGo?.(2);_toast('🌐 Conectado');updNetChip();
+ });
+ conn.on('data',m=>{if(current())netRecv(m)});
+ conn.on('close',()=>lost('El rival se desconectó'));
+ conn.on('error',()=>lost('Error de conexión directa. Vuelve a intentarlo.'));
 }
 function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let o='';for(let i=0;i<5;i++)o+=c[Math.random()*c.length|0];return o}
 function onStatus(t,err){const e=$('onStatus');e.textContent=t;e.style.color=err?'#ff9b9b':'#cfe6ff'}
-function netHost(){
- if(typeof Peer==='undefined'){onStatus('No se pudo cargar PeerJS (revisa tu conexión a internet).',1);return}
- netReset();NET.role='host';NET.code=genCode();onStatus('Creando sala…');
- $('onChoose').style.display='none';$('onHostView').style.display='block';$('onCodeBig').textContent='·····';
- let peer;try{peer=new Peer('pkstr-'+NET.code)}catch(e){onStatus('No se pudo crear la sala.',1);netReset();return}
- NET.peer=peer;
- peer.on('open',()=>{$('onCodeBig').textContent=NET.code;onStatus('Comparte este código con tu rival. Esperando…');netBarRender()});
- peer.on('connection',conn=>{if(NET.conn){try{conn.close()}catch(e){}return}netAttach(conn)});
- peer.on('error',err=>{
-  if(err.type==='unavailable-id'&&NET.tries<4){NET.tries++;netHost();return}
-  onStatus('Error de red: '+(err.type||err),1);
- });
-}
+function roomFail(msg){netReset();onStatus(msg,1)}
+function netHost(){openRoom('host',genCode())}
 function netJoin(raw){
  const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!==5){onStatus('El código tiene 5 caracteres.',1);return}
- if(typeof Peer==='undefined'){onStatus('No se pudo cargar PeerJS (revisa tu conexión a internet).',1);return}
- netReset();NET.role='guest';NET.code=code;onStatus('Conectando…');
- let peer;try{peer=new Peer()}catch(e){onStatus('No se pudo iniciar la conexión.',1);netReset();return}
- NET.peer=peer;
- peer.on('open',()=>{
-  const conn=peer.connect('pkstr-'+code,{reliable:true,serialization:'json'});netAttach(conn);
-  NET.joinT=setTimeout(()=>{if(!NET.open){onStatus('No se pudo conectar. Revisa el código o la red (algunas redes bloquean WebRTC).',1);netReset()}},15000);
- });
- peer.on('error',err=>{onStatus(err.type==='peer-unavailable'?'Sala no encontrada. Revisa el código.':'Error de red: '+(err.type||err),1);netReset()});
+ openRoom('guest',code);
+}
+function openRoom(role,code,attempt=0){
+ netReset();
+ const host=role==='host',key=NET.generation;
+ NET.role=role;NET.code=code;
+ const current=()=>NET.generation===key;
+ $('onChoose').style.display='none';$('onHostView').style.display=host?'block':'none';
+ $('onCodeBig').textContent='·····';$('onCopy').disabled=true;
+ onStatus(attempt?'Reintentando conexión…':host?'Creando sala…':'Conectando…');
+ const fail=reason=>{
+  if(!current()||NET.open)return;
+  if(reason==='peer-unavailable')return roomFail('Sala no encontrada. Revisa el código con el anfitrión.');
+  if(attempt<2&&['network','socket-error','socket-closed','disconnected','timeout','unavailable-id'].includes(reason)){
+   netReset();const id=NET.generation;
+   $('onChoose').style.display='none';onStatus('Reconectando al servidor…');
+   NET.joinT=setTimeout(()=>{if(id===NET.generation)openRoom(role,host&&reason==='unavailable-id'?genCode():code,attempt+1)},500*(attempt+1));
+   return;
+  }
+  roomFail('No se pudo conectar al servidor de salas ('+reason+'). Vuelve a intentarlo.');
+ };
+ function connect(){
+  if(!current()||NET.peer)return;
+  clearTimeout(NET.joinT);
+  let peer;
+  try{
+   // Use our own guest ID to avoid the extra HTTP ID request before WebSocket.
+   peer=new Peer(host?'pkstr-'+code:'pkguest-'+genCode()+genCode()+genCode(),{secure:true});
+  }catch(e){return fail('WebRTC no disponible')}
+  NET.peer=peer;
+  NET.joinT=setTimeout(()=>fail('timeout'),8500);
+  peer.on('error',err=>fail(err.type||'network'));
+  peer.on('disconnected',()=>fail('disconnected'));
+  peer.on('connection',conn=>{
+   if(!current()||!host||NET.conn){conn.close();return}
+   netAttach(conn);
+  });
+  peer.on('open',()=>{
+   if(!current()||NET.conn)return;
+   clearTimeout(NET.joinT);
+   if(host){
+    $('onCodeBig').textContent=code;$('onCopy').disabled=false;
+    onStatus('Comparte este código con tu rival. Esperando…');return;
+   }
+   try{
+    const conn=peer.connect('pkstr-'+code,{reliable:true,serialization:'json'});
+    if(!conn)return fail('network');
+    netAttach(conn);
+   }catch(e){fail('network')}
+  });
+ }
+ if(typeof Peer==='function')return connect();
+ const script=document.createElement('script');
+ script.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+ const unavailable=()=>{if(current()&&!NET.peer)roomFail('No se pudo cargar PeerJS. Revisa tu conexión y reintenta.')};
+ script.onload=()=>typeof Peer==='function'?connect():unavailable();
+ script.onerror=unavailable;NET.joinT=setTimeout(unavailable,8000);
+ document.head.appendChild(script);
 }
 function netReset(){
  clearTimeout(NET.joinT);
- try{if(NET.conn)NET.conn.close()}catch(e){}try{if(NET.peer)NET.peer.destroy()}catch(e){}
+ NET.generation++;
+ const {conn,peer}=NET;NET.conn=null;NET.peer=null;NET.open=false;
+ try{conn?.close()}catch(e){}try{peer?.destroy()}catch(e){}
  Object.assign(NET,{role:'off',open:false,conn:null,peer:null,code:'',peerTeam:null,guestReady:false,myReady:false,peerReady:false});Object.keys(EXTRA).forEach(k=>delete EXTRA[k]);NET.evq.length=0;NET.inq.length=0;
  NETG.snap=null;NETG.flip=false;NETG.ctl=-1;R.domElement.style.transform='';$('mini').style.transform='';
  document.body.classList.remove('netHost','netGuest');$('netBar').style.display='none';updNetChip();
@@ -3561,7 +3619,7 @@ function netClosed(msg){
 // El anfitrión inicia la partida para los dos; el invitado la inicia al recibir el aviso.
 function netHostStart(){
  if(NET.peerTeam)sel[1]=NET.peerTeam;NET.guestReady=false;NET.myReady=NET.peerReady=false;
- netSend({t:'start',teams:[sel[0],sel[1]],defs:{[sel[0]]:teamDef(sel[0]),[sel[1]]:teamDef(sel[1])},std:'city',wx:WXk});
+ netSend({t:'start',teams:[sel[0],sel[1]],defs:{[sel[0]]:teamDef(sel[0]),[sel[1]]:teamDef(sel[1])},std:stadiumMode,wx:WXmode==='auto'?'clear':WXk});
  start();
 }
 function guestStart(m){
@@ -3569,7 +3627,7 @@ function guestStart(m){
  if(m.defs&&typeof m.defs==='object')Object.keys(m.defs).forEach(k=>netRegTeam({k,d:m.defs[k]}));
  if(!(Array.isArray(m.teams)&&m.teams.length===2&&m.teams.every(teamOk)))return;
  sel[0]=m.teams[0];sel[1]=m.teams[1];$('online').classList.remove('open');
- WXmode='fixed';buildStadium('city');if(WXP[m.wx]&&allowedWeather('city').includes(m.wx))setWeather(m.wx,true);
+ WXmode='fixed';buildStadium(['volcano','glacier'].includes(m.std)?m.std:'city');if(WXP[m.wx]&&allowedWeather(stadiumMode).includes(m.wx))setWeather(m.wx,true);
  NET.guestReady=false;start();
 }
 function netMatchInit(){
@@ -3706,7 +3764,7 @@ let cinematicSlowSkip=0;
  lis.forEach(l=>l.onclick=()=>go(+l.dataset.s));
  wiz.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{
   const m=c.dataset.m;
-  if(m==='net'){$('onlineBtn').click();return}
+  if(m==='net'){openOnline();return}
   const b=document.querySelector('#modePick button[data-mode="'+m+'"]');if(b)b.click();
   if(m==='1')go(2);
  });
