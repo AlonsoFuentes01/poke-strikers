@@ -9,7 +9,7 @@
 'use strict';
 const TAU=Math.PI*2;
 function build(opts){
- const {THREE,scene,HX,HZ,SCENIC_TEXTURES}=opts;
+ const {THREE,scene,vents,SCENIC_TEXTURES}=opts;
  const fx=new THREE.Group();fx.name='VOLCAN_LAVA_FLOW_BUBBLES_STEAM';scene.add(fx);
  const tex=[];
  let seed=87321;
@@ -89,12 +89,9 @@ function build(opts){
  const surfaceMaterial=frame=>new THREE.MeshBasicMaterial({
   map:frame,transparent:true,alphaTest:.018,side:THREE.DoubleSide,
   depthWrite:false,depthTest:true,toneMapped:false,fog:false});
- // Canales sobre la orilla de la caldera, fuera de las gradas.
- const channels=[];
- for(const side of [-1,1]){
-  channels.push({x:side*(HX+5.86),z:0,w:3.6,d:52},
-   {x:side*(HX+5.38),z:HZ+4.3,w:4.4,d:11},
-   {x:side*16,z:HZ+13,w:16,d:4});
+ // Los nacimientos de lava se calculan sobre la misma malla que el cauce.
+ function vent(sidesOnly=false){
+  return vents[Math.floor(rnd()*(sidesOnly?22:vents.length))];
  }
  function effectMesh(frames,w,h,horizontal=true){
   // El vapor mira siempre hacia la cámara; se ve tanto en intro como cenital.
@@ -116,20 +113,19 @@ function build(opts){
   mesh:effectMesh(steamFrames,3.0,4.6,false),time:0,active:false,
   x:0,y:0,z:0,seed:rnd()*TAU
  }));
- function spawnSteam(x,z,size=1){
+ function spawnSteam(x,z,size=1,base=0){
   const s=clouds.find(v=>!v.active);if(!s)return;
-  s.active=true;s.time=0;s.x=x;s.y=2.1;s.z=z;
+  s.active=true;s.time=0;s.x=x;s.y=base+size*1.6;s.z=z;
   s.mesh.visible=true;s.mesh.position.set(x,s.y,z);
-  s.mesh.scale.setScalar(size);s.mesh.material.opacity=.64;
+  s.mesh.scale.set(2.6*size,3.55*size,1);s.mesh.material.opacity=.43;
  }
  function pop(){
   const b=bubbles.find(e=>!e.active);if(!b)return;
-  const c=channels[Math.floor(rnd()*channels.length)];
-  const x=c.x+(rnd()-.5)*c.w*.60,z=c.z+(rnd()-.5)*c.d*.52;
+  const [x,y,z]=vent();b.y=y;
   b.x=x;b.z=z;b.time=0;b.active=true;b.phase=0;
   b.mesh.visible=true;
-  b.mesh.position.set(x,.13,z);
-  const scale=.70+rnd()*.58;b.mesh.scale.setScalar(scale);
+  b.mesh.position.set(x,y+.14,z);
+  const scale=.55+rnd()*.36;b.mesh.scale.setScalar(scale);
  }
 
  // Mini-erupciones meteoríticas FUERA de la cancha: ambientación puramente
@@ -157,9 +153,7 @@ function build(opts){
  function spawnDebris(){
   const free=falling.find(f=>!f.active);if(!free)return;
   free.active=true;free.time=0;
-  const side=rnd()<.5?-1:1;
-  free.x=side*(HX+4.5+rnd()*2.45);
-  free.z=(rnd()-.5)*HZ*1.8;
+  [free.x,free.y,free.z]=vent(true);
   free.sp.position.set(free.x,16+rnd()*4,free.z);
   const scale=1.4+rnd()*1.1;
   free.sp.scale.set(scale,scale,1);free.sp.visible=true;
@@ -177,16 +171,16 @@ function build(opts){
    if(!rock.active)continue;
    rock.time+=Math.min(.10,Math.max(0,dt));
    const p=Math.min(1,rock.time/.88);
-   rock.sp.position.set(rock.x,Math.max(.9,17*(1-p*p)+.9),rock.z);
+   rock.sp.position.set(rock.x,17*(1-p*p)+rock.y+.33,rock.z);
    rock.sp.material.rotation=Math.sin(p*8+rock.phase)*.20;
    if(p>=1){
     rock.sp.visible=false;rock.active=false;
-    spawnSteam(rock.x,rock.z,1.1);
+    spawnSteam(rock.x,rock.z,1.1,rock.y);
     const b=bubbles.find(e=>!e.active);
     if(b){
-     b.x=rock.x;b.z=rock.z;b.time=.22;b.active=true;b.phase=2;
+     b.x=rock.x;b.y=rock.y;b.z=rock.z;b.time=.22;b.active=true;b.phase=2;
      b.mesh.visible=true;b.mesh.material.map=bubbleFrames[2];
-     b.mesh.position.set(rock.x,.14,rock.z);b.mesh.scale.setScalar(1.0);
+     b.mesh.position.set(rock.x,rock.y+.14,rock.z);b.mesh.scale.setScalar(1.0);
     }
    }
   }
@@ -197,8 +191,8 @@ function build(opts){
    pop();spawnTimer=.51+rnd()*1.06;
    // Un poco de vapor ambiental entre estallidos.
    if(rnd()<.26){
-    const c=channels[Math.floor(rnd()*channels.length)];
-    spawnSteam(c.x+(rnd()-.5)*c.w*.42,c.z+(rnd()-.5)*c.d*.4,.65);
+    const [x,y,z]=vent();
+    spawnSteam(x,z,.65,y);
    }
   }
   for(const b of bubbles){
@@ -207,7 +201,7 @@ function build(opts){
    const f=Math.min(7,Math.floor(b.time*12));
    if(f!==b.phase){b.phase=f;b.mesh.material.map=bubbleFrames[f];}
    if(b.time>.45&&!b.steam){
-    spawnSteam(b.x,b.z,.65+rnd()*.38);b.steam=true;
+    spawnSteam(b.x,b.z,.65+rnd()*.38,b.y);b.steam=true;
    }
    if(b.time>=8/12){
     b.active=false;b.mesh.visible=false;b.steam=false;
@@ -219,8 +213,8 @@ function build(opts){
    s.time+=step;const frame=Math.floor(s.time*6)%8;
    if(s.frame!==frame){s.frame=frame;s.mesh.material.map=steamFrames[frame];}
    s.mesh.position.set(s.x+Math.sin(s.time*1.3+s.seed)*.19,
-    s.y+s.time*.65,s.z);
-   s.mesh.material.opacity=Math.max(0,.62*(1-s.time/2.1));
+    s.y+s.time*1.13,s.z);
+   s.mesh.material.opacity=Math.max(0,.435*(1-s.time/2.1));
    if(s.time>=2.1){s.active=false;s.mesh.visible=false;s.frame=-1;}
   }
  }
