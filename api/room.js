@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
 import {WebSocketServer} from 'ws';
 
@@ -54,12 +55,12 @@ wss.on('connection',ws=>{
  let pair,role,code,windowStart=Date.now(),count=0;
  const timeout=setTimeout(()=>ws.close(1008,'join'),7000);
  ws.on('error',()=>ws.terminate());
- ws.on('close',()=>{
+ ws.on('close',closeCode=>{
   clearTimeout(timeout);
   if(!pair||rooms.get(code)!==pair)return;
   rooms.delete(code);
   const other=role==='host'?pair.guest:pair.host;
-  if(other)other.close(4001,'partner left');
+  if(other)other.close(closeCode===4000||closeCode===1000?4001:4010,'partner left');
  });
  ws.on('message',(data,binary)=>{
   if(binary)return ws.close(1003);
@@ -68,7 +69,8 @@ wss.on('connection',ws=>{
   let m;try{m=JSON.parse(data.toString())}catch{return ws.close(1007)}
   if(!pair){
    if(!m||!['host','guest'].includes(m.role)||typeof m.code!=='string'||!/^[A-Z0-9]{5}$/.test(m.code))return ws.close(1008);
-   clearTimeout(timeout);code=m.code;role=m.role;
+   clearTimeout(timeout);if(m.resume!==undefined&&!/^[a-f0-9-]{36}$/.test(m.resume))return ws.close(1008);
+   code=m.resume||m.code;role=m.role;
    const existing=rooms.get(code);
    if(role==='host'){
     if(existing||rooms.size>=1024){control(ws,'busy');return ws.close(4002)}
@@ -77,7 +79,8 @@ wss.on('connection',ws=>{
    if(!existing||existing.host.readyState!==1){control(ws,'missing');return ws.close(4004)}
    if(existing.guest){control(ws,'busy');return ws.close(4002)}
    pair=existing;pair.guest=ws;
-   control(pair.host,'paired');control(ws,'paired');return;
+   const ok=JSON.stringify({room:'paired',resume:m.resume||randomUUID()});
+   pair.host.send(ok);ws.send(ok);return;
   }
   if(!m||m.room!==undefined||!allowed[role].has(m.t))return ws.close(1008);
   const other=role==='host'?pair.guest:pair.host;
