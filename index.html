@@ -620,7 +620,7 @@ button:focus-visible{outline:3px solid #fff9c8;outline-offset:3px}
 <div id="impactFlash"></div><div id="layBar"><b id="layName">Toca un elemento</b><input id="laySize" type="range" min="40" max="220" value="100"><span id="layPct">100%</span><button id="layReset" type="button">Restablecer</button><button id="layDone" type="button">Listo</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="./stadium-volcano-fx.js?v=river-4"></script>
-<script src="./stadium-pixel.js?v=corrientes-1"></script>
+<script src="./stadium-pixel.js?v=visitas-1"></script>
 <script>
 const L={
  Kanto:{
@@ -1284,7 +1284,14 @@ function crowdAnimFor(id){
    cx.drawImage(img.image,i*fw,0,fw,fh,0,0,fw,fh);
    const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;entry.frames.push(tex);
   }
-  if(entry.frames.length){entry.mat.visible=true;entry.mat.map=entry.frames[0];entry.mat.needsUpdate=true;entry.box=spriteBox(img.image,fw,fh,count);entry.fw=fw;entry.fh=fh;entry.ready=true;}
+  if(entry.frames.length){entry.mat.visible=true;entry.mat.map=entry.frames[0];entry.mat.needsUpdate=true;entry.box=spriteBox(img.image,fw,fh,count);entry.fw=fw;entry.fh=fh;
+   // Reuse a lateral walk row only for visitors who turn. No second fetch.
+   if(sideVisitors.has(id)&&img.image.height>=3*fh){
+    const strip=document.createElement('canvas');strip.width=fw*count;strip.height=fh;
+    strip.getContext('2d').drawImage(img.image,0,fh*2,fw*count,fh,0,0,fw*count,fh);
+    entry.side={strip,box:spriteBox(strip,fw,fh,count)};
+   }
+   img.dispose();entry.ready=true;}
  }).catch(()=>{});
  return entry;
 }
@@ -1292,6 +1299,8 @@ function crowdAnimFor(id){
 // pixels enter the atlas. A single mesh lets us put one vertical cutout at
 // each seat without casting a billboard through the step behind it.
 const standsIds=[25,4,7,133,52,39,1,54,58,37,27,63,74,175,215,393];
+const sideVisitors=new Set([25,4,133,393,54]);
+const atlasIds=[...standsIds,130,131]; // extra swimmers are not seats
 let standsRig=null;
 function arrangeStadiumCrowd(){
  if(!standsRig)return;
@@ -1302,12 +1311,12 @@ function arrangeStadiumCrowd(){
 function buildCrowd(){
  if(standsRig){arrangeStadiumCrowd();return;}
  const cell=64,cols=6;
- const sheet=document.createElement('canvas');sheet.width=cell*cols;sheet.height=cell*standsIds.length;
+ const sheet=document.createElement('canvas');sheet.width=cell*cols;sheet.height=cell*(atlasIds.length+sideVisitors.size);
  const ctx=sheet.getContext('2d');ctx.imageSmoothingEnabled=false;
  const tex=new THREE.CanvasTexture(sheet);
  tex.encoding=THREE.sRGBEncoding;tex.generateMipmaps=false;
  tex.minFilter=tex.magFilter=THREE.NearestFilter;
- const entries=standsIds.map(id=>crowdAnimFor(id));
+ const entries=atlasIds.map(id=>crowdAnimFor(id));
  const index=[];
  const capacity=Math.max(...Object.keys(PixelArena.themes).map(id=>PixelArena.calderaSeats(id).length));
  for(let i=0;i<capacity;i++){const k=i*4;index.push(k,k+1,k+2,k+2,k+3,k)}
@@ -1319,7 +1328,7 @@ function buildCrowd(){
  const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,alphaTest:.45,toneMapped:false,fog:false});
  const mesh=new THREE.Mesh(geom,material);mesh.frustumCulled=false;mesh.name='Tribuna PMD';
  crowdG.add(mesh);
- standsRig={mesh,sheet,tex,ctx,entries,cell,cols,pos,uv,step:-1,sources:[]};
+ standsRig={mesh,sheet,tex,ctx,entries,cell,cols,pos,uv,step:-1,sources:[],byId:new Map(),nextRow:atlasIds.length};
  arrangeStadiumCrowd();
 }
 function syncFans(rig){
@@ -1336,6 +1345,16 @@ function syncFans(rig){
   }
   const k=Math.min(1.73/w,1.69/h);
   sources[j]={a,r:w*k/2,h:h*k,W,H,t:1-y/sheet.height,b:1-(y+H)/sheet.height};
+  if(a.side){
+   const bounds=a.side.box,sw=bounds.x1-bounds.x0+1,sh=bounds.y1-bounds.y0+1;
+   const scale=Math.min(1,(cell-4)/Math.max(sw,sh));
+   const W=Math.max(1,Math.round(sw*scale)),H=Math.max(1,Math.round(sh*scale)),Y=cell*(rig.nextRow++)+2;
+   for(let f=0;f<a.frames.length;f++){
+    ctx.drawImage(a.side.strip,a.fw*f+bounds.x0,bounds.y0,sw,sh,cell*f+2,Y,W,H);
+   }
+   sources[j].side={W,H,t:1-Y/sheet.height,b:1-(Y+H)/sheet.height};
+  }
+  rig.byId.set(atlasIds[j],sources[j]);
   dirty=true;
  }
  if(dirty)rig.tex.needsUpdate=true;
@@ -2825,6 +2844,7 @@ function render(t){pollSplashPad();aimTick(t);ctlTick(t);const dt=Math.min(.1,cl
  const chip=$('envChip');
  if(chip&&chip.dataset.festival!==eventName)chip.dataset.festival=eventName;
  arena.tick(dt,t,WXc,cheer,!matchView.touch,show);
+ arena.visit(dt,t,matchStartToken,ready&&!over,standsRig,.98-.28*WXc.cloud-.18*WXc.dark);
  R.render(S,cam);
 }
 // ================= GRÁFICOS+ : sombras reales, estela y luz del balón, fuegos artificiales, marcador LED, reflectores =================

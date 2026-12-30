@@ -946,6 +946,210 @@ function festival(T,root,mode,random){
  };
 }
 
+// Wildlife is visual only. Paths use the same atlas coordinates as the
+// banks and terraces, never the match's player array, timers or random stream.
+function wildlife(T,root,mode){
+ const origin=[0,0,0],tau=2*Math.PI;
+ const cast=batch(T,root,'Visitantes PMD',{alphaTest:.42});
+ const accent=batch(T,root,'Huellas y estelas',{depthWrite:false,transparent:true,opacity:.87});
+ for(let i=0;i<3;i++)cast.quad(origin,origin,origin,origin,0xffffff);
+ for(let i=0;i<56;i++)accent.quad(origin,origin,origin,origin,0xffffff);
+ const body=cast.finish(),marks=accent.finish();
+ body.visible=marks.visible=false;body.frustumCulled=marks.frustumCulled=false;
+ body.renderOrder=1;marks.renderOrder=2;
+ const attr=body.geometry.attributes,ink=marks.geometry.attributes;
+ for(const a of [attr.position,attr.uv,ink.position,ink.color])a.setUsage(T.DynamicDrawUsage);
+ const color=new T.Color();
+ let seq=-1,seed=1,t=0,step=-1,people=0,pen=0,co=1,si=0,rig,presence=1;
+ const visits=Array.from({length:3},()=>({until:0,start:0}));
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ function reset(token,ms){
+  seq=token;t=0;step=-1;
+  seed=1+Math.abs(Math.floor(ms*937+token*4711))%2147483646;
+  for(const v of visits)v.until=-1;
+ }
+ // Independent episodes and pauses keep movement from looping in unison.
+ function episode(i,duration,wait,first){
+  const v=visits[i];
+  if(t>=v.until){
+   const initial=v.until<0;
+   v.start=t+(initial?first:wait*(.6+rand()*.91));
+   v.duration=duration*(.9+rand()*.22);
+   v.until=v.start+v.duration;v.dir=rand()<.5?-1:1;v.phase=rand()*tau;
+  }
+  v.u=(t-v.start)/v.duration;
+  presence=ramp(0,.05,v.u)*(1-ramp(.94,1,v.u));
+  return v;
+ }
+ function base(u,v,lift=0){
+  const [x,y,z]=terrainPoint(u,v,mode);
+  // Bias towards the lens along its normal, not up the picture.
+  const bias=(v>350&&Math.abs(x)>32)?2.6:.64;
+  return [x,y+bias*si+co*lift/pxPerUnit,z+bias*co-si*lift/pxPerUnit];
+ }
+ function vertex(buf,k,o,x,y,d=0){
+  buf.setXYZ(k,o[0]+x/pxPerUnit,o[1]+co*y/pxPerUnit+si*d,o[2]-si*y/pxPerUnit+co*d);
+ }
+ function dash(o,x,y,X,Y,w,c,depth=.025){
+  if(pen>=56||w<=0)return;
+  const k=4*pen++,m=.5*w/Math.max(.001,Math.hypot(X-x,Y-y)),a=m*(Y-y),b=m*(x-X);
+  vertex(ink.position,k,o,x+a,y+b,depth);
+  vertex(ink.position,k+1,o,X+a,Y+b,depth);
+  vertex(ink.position,k+2,o,X-a,Y-b,depth);
+  vertex(ink.position,k+3,o,x-a,y-b,depth);
+  color.setHex(c).convertSRGBToLinear();
+  for(let i=0;i<4;i++)ink.color.setXYZ(k+i,color.r,color.g,color.b);
+ }
+ function ring(o,r,fade){
+  for(let j=0;j<10;j++){
+   const a=tau*j/10,b=a+tau*.079;
+   dash(o,r*Math.cos(a),r*.24*Math.sin(a),r*Math.cos(b),r*.24*Math.sin(b),
+    fade*2.3,j%3===2?0x43bbdc:0xcdffff);
+  }
+ }
+ function spray(o,u,n,c){
+  if(u<=0||u>=1)return;
+  for(let j=0;j<n;j++){
+   const x=(j%2===0?-1:1)*(11+u*(15+j*2));
+   const y=4*u*(1-u)*(8+(j*7)%16);
+   dash(o,x,y,x+2,y+(1-2*u)*3,3.6*(1-u),c);
+  }
+ }
+ // Nominal size is the longest dimension of opaque sprite pixels, so a
+ // large transparent frame never changes the apparent scale. Clip at water.
+ function actor(id,o,size,rate,roll=0,dir=0,cut=0){
+  cut=1-(1-cut)*presence;
+  const src=rig.byId.get(id);
+  if(!src||size<=.1||cut>=1)return false;
+  const s=dir&&src.side||src;
+  const frame=Math.floor(t*rate+id*.31)%src.a.frames.length;
+  let l=(rig.cell*frame+2)/rig.sheet.width,r=l+s.W/rig.sheet.width;
+  if(dir<0)[l,r]=[r,l];
+  const unit=size/Math.max(s.W,s.H),w=unit*s.W*.5,h=unit*s.H*(1-cut);
+  const b=s.b+(s.t-s.b)*cut,k=4*people++,a=Math.cos(roll),q=Math.sin(roll);
+  for(let i=0;i<4;i++){
+   const X=i===0||i===3?-w:w,Y=i<2?h*.5:-h*.5;
+   vertex(attr.position,k+i,o,X*a-Y*q,h*.5+X*q+Y*a);
+   attr.uv.setXY(k+i,i===0||i===3?l:r,i<2?s.t:b);
+  }
+  return true;
+ }
+ function shadow(o,w){w*=presence;dash(o,-w,0,w,0,4.7,mode==='glacier'?0x4e72aa:0x293334,-.08)}
+ function city(){
+  // Psyduck waits for the float to dip, then gives the line a little tug.
+  const duck=episode(0,12,3.2,-1);
+  if(duck.u>=0){
+   const u=duck.u,enter=ramp(0,.11,u)*(1-ramp(.88,1,u));
+   const tug=Math.max(0,Math.sin(t*2.1+duck.phase))**12;
+   const o=base(237+41*(1-enter),334);
+   if(actor(54,o,39,enter<1?7:2.25,-.085*tug,enter<1?(u<.5?-1:1):0)){
+    shadow(o,13);
+    if(enter>.998){
+     const tip=31+11*tug,level=-48+Math.sin(t*3)*2-3*tug;
+     dash(o,-10,13,-57,tip,3.6,0x673b29);dash(o,-10,14,-57,tip+1,1.7,0xffd883);
+     dash(o,-57,tip,-87,level,1.35,0xf9f3ce);
+     dash(o,-92,level-2,-82,level-2,2,0xb7ffff);
+     dash(o,-87,level,-87,level+6,4.8,0xfe5034);
+    }
+   }
+  }
+  // A crest breaks under the eastern arch, followed by two fading ripples.
+  const jump=episode(1,3.5,7.5,5.25);
+  if(jump.u>=0&&rig.byId.has(130)){
+   const u=jump.u,k=ramp(.1,.74,u),x=1513+18*k,v=378+28*k;
+   const o=base(x,v);
+   ring(o,11+19*u,1-u);
+   if(u>.53)ring(o,13+(u-.53)*55,2*(1-u));
+   const show=ramp(.12,.27,u)*(1-ramp(.54,.73,u));
+   actor(130,base(x,v,Math.max(0,1-((u-.427)/.186)**2)*20),61,6,.45-u*1.19,0,1-.82*show);
+   spray(o,(u-.12)*4,9,0xdbffff);spray(o,(u-.59)*3,10,0x83eeff);
+  }
+  const mouse=episode(2,7,5,1.3);
+  if(mouse.u>=0){
+   const u=mouse.u,x=1336+60*Math.sin(Math.PI*u),v=275;
+   const hop=Math.max(0,Math.sin(u*6.2*Math.PI))**2;
+   if(actor(25,base(x,v,hop*13),32,7,.12*(hop-.5),u<.46?1:u>.72?-1:0))shadow(base(x,v),9-3*hop);
+  }
+ }
+ function volcano(){
+  const warm=episode(0,14,2.5,-.8);
+  if(warm.u>=0){
+   const u=warm.u,k=ramp(0,.16,u)*(1-ramp(.84,1,u)),x=1348+k*58,v=275;
+   const idle=k>.994;
+   if(actor(4,base(x,v,idle?1.5*Math.abs(Math.sin(t*2)):0),40,idle?3:8,.055*Math.sin(t*3.4),u>.84?-1:1)){
+    shadow(base(x,v),13);
+    if(idle)for(let j=0;j<4;j++){
+     const h=(t*.7+j*.28)%1,dx=17+3*Math.sin(t*2+j);
+     dash(base(x,v),dx,9+h*32,dx+.6,11+h*32,2.7*(1-h),0xffcb46);
+    }
+   }
+  }
+  // Geodude floats along the cliff then drops back out of sight.
+  const rock=episode(1,8.3,6.2,3.8);
+  if(rock.u>=0){
+   const u=rock.u,k=ramp(0,.15,u)*(1-ramp(.8,1,u));
+   const x=255+59*Math.sin(u*Math.PI);
+   const h=15+13*Math.sin(t*2.2+rock.phase)+k*26;
+   if(actor(74,base(x,210,h),41,5,Math.sin(t*2)*.15,0,1-k))shadow(base(x,210),10*k);
+  }
+  const fox=episode(2,6.6,5.7,1.05);
+  if(fox.u>=0){
+   const u=fox.u,k=ramp(0,.43,u)*(1-ramp(.59,1,u)),x=329-87*k;
+   const sniff=Math.sin(t*7)*.101*k;
+   if(actor(133,base(x,336,Math.max(0,Math.cos(t*8))*2),36,7,sniff,u<.55?-1:1))shadow(base(x,336),10);
+  }
+ }
+ function glacier(){
+  const bird=episode(0,6.2,4.6,-.3);
+  if(bird.u>=0){
+   const u=bird.u,k=ramp(.04,.61,u),dir=bird.dir;
+   const x=492+dir*(k-.5)*338,v=374;
+   const speed=Math.sin(Math.PI*k),jump=Math.max(0,Math.sin((u-.59)*Math.PI*7))*9*(u>.59&&u<.74?1:0);
+   if(actor(393,base(x,v,jump),33,6,-dir*(speed*.45-jump*.02),u<.72?dir:0)){
+    shadow(base(x,v),10);
+    if(speed>.12)for(let j=0;j<7;j++){
+     const f=(t*2.13+j*.13)%1,dx=-dir*(12+36*f*speed);
+     dash(base(x,v),dx,1,dx-3*dir,2+f*(j%4),3*speed*(1-f),0xc2ffff);
+    }
+   }
+  }
+  // Lapras follows the channel out from the bridge, then dives at the bend.
+  const swim=episode(1,8.1,5,1.4);
+  if(swim.u>=0&&rig.byId.has(131)){
+   const u=swim.u,k=ramp(0,1,u),x=138-34*k+8*Math.sin(u*4.2),v=353+100*k;
+   const visible=ramp(.04,.24,u)*(1-ramp(.73,.94,u));
+   const o=base(x,v);
+   ring(o,13+14*visible+2*Math.sin(t*4),presence*Math.min(1,(1-u)*8));
+   actor(131,o,57,4,.06*Math.sin(t*2.2),0,1-(.74+.037*Math.sin(t*3))*visible);
+   spray(o,(u-.79)*5,7,0xe3fdff);
+  }
+  const puff=episode(2,6.7,6.5,4.5);
+  if(puff.u>=0){
+   const u=puff.u,k=ramp(.04,.68,u),x=1196+puff.dir*(k-.5)*305;
+   const hop=Math.max(0,Math.sin((u-.61)*15))*9*(u>.61?1:0);
+   if(actor(39,base(x,374,hop),32,4,-puff.dir*tau*3*k)){
+    shadow(base(x,374),10);
+    spray(base(x,374),(u-.62)*4,6,0xc5f6ff);
+   }
+  }
+ }
+ return function(dt,ms,token,active,source,level){
+  if(!active||!source){step=-1;body.visible=marks.visible=false;return}
+  if(token!==seq)reset(token,ms);
+  t+=Math.min(.1,Math.max(0,dt));
+  const frame=Math.floor(t*30);if(frame===step)return;
+  step=frame;rig=source;pen=people=0;
+  const angle=(root.userData.tilt||0)*1.39;
+  co=Math.cos(angle);si=Math.sin(angle);
+  if(body.material.map!==rig.tex){body.material.map=rig.tex;body.material.needsUpdate=true}
+  if(mode==='city')city();else if(mode==='glacier')glacier();else volcano();
+  body.geometry.setDrawRange(0,people*6);marks.geometry.setDrawRange(0,pen*6);
+  body.visible=people>0;marks.visible=pen>0;
+  body.material.color.setScalar(level);
+  attr.position.needsUpdate=attr.uv.needsUpdate=ink.position.needsUpdate=ink.color.needsUpdate=true;
+ };
+}
+
 function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  const root=new T.Group();cityG.add(root);
  root.name='Arena · '+mode;
@@ -1083,7 +1287,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   const b=Math.min(1,Math.max(0,(opening-.19)/.63));
   return .33+.67*b*b*(3-2*b);
  }
- return {orient,tick,leafLight,ground:terrainGrid(T,true,mode)};
+ return {orient,tick,leafLight,visit:wildlife(T,root,mode),ground:terrainGrid(T,true,mode)};
 
 }
 global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,matchEvent,calderaSeats,calderaBench,entranceLift};
