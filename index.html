@@ -781,27 +781,126 @@ body.netHost #pokeCard,body.netGuest #pokeCard{top:210px}
  #bars{left:46%;bottom:49px}
 }
 
-#pickupHUD{position:fixed;z-index:7;left:50%;top:84px;transform:translateX(-50%);
- background:#0b1831ec;color:#fff8e3;font:800 12px/1.25 Nunito,Arial,sans-serif;
- border:1px solid var(--hue);box-shadow:0 2px 0 #0a142f;border-radius:5px;
- pointer-events:none;gap:7px;padding:2px 8px 2px 4px;align-items:center;white-space:nowrap}
-body.playing #pickupHUD:not([hidden]){display:flex}
-#pickupHUD canvas{position:static!important;width:23px!important;height:23px!important;image-rendering:pixelated}
-#pickupHUD span{color:var(--hue);font-variant-numeric:tabular-nums}
-#pickupHUD b{font-weight:800}
-@media(pointer:coarse),(max-height:520px),(max-width:700px){
- #pickupHUD{top:50px;font-size:10px;gap:4px;padding:1px 5px 1px 2px}
- #pickupHUD canvas{width:16px!important;height:16px!important}
+/* Marcador y fichas de partido */
+body.playing{--ink:#071429ec;--edge:#82e5ff;--cut:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+#top .chip{font-weight:1000;text-transform:uppercase;color:white;text-shadow:0 2px #081728;font-family:Nunito,Arial,sans-serif}
+#top #n0{background:linear-gradient(110deg,#1089ac,#0c385a)!important;border-color:#53eafa!important;clip-path:polygon(10% 0,100% 0,100% 100%,10% 100%,0 50%)}
+#top #n1{background:linear-gradient(110deg,#742337,#d44857)!important;border-color:#ff9193!important;clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)}
+#top .chip:before,#top .chip:after{display:none}
+#top #score{color:#fff0bb;border-color:#acdbed!important;background:linear-gradient(#192c49,#071229)!important}
+#clock{border-color:#77e7ff!important;border-radius:2px 2px 9px 9px}
+#clock.closing{background:#9d2948!important}
+#envChip,#netChip{left:12px;top:11px;background:var(--ink)!important;border-color:#71cee8!important;line-height:1.24}
+#netChip{top:42px}
+#pickupHUD{position:fixed;z-index:9;top:65px;left:12px;pointer-events:none;display:grid;gap:7px;
+ font:900 14px/1.1 Nunito,Arial,sans-serif;filter:drop-shadow(0 3px 2px #09112793)}
+body.netGuest #pickupHUD,body.netHost #pickupHUD{top:95px}
+body:not(.playing) #pickupHUD,#pickupHUD[hidden]{display:none}
+.powerRow{display:grid;grid-template-columns:4.4em 8.4em 4em;align-items:center;padding:3px 6px 3px 3px;gap:.48em;border:2px solid var(--hue);border-radius:9px;background:linear-gradient(115deg,#182e48f7,#071125f2);color:white;box-shadow:inset 0 1px #ffffff40}
+.portrait{height:4.2em;position:relative;background:linear-gradient(145deg,#ffffff70,transparent 55%,#06163292),var(--hue);border-radius:5px;border:2px solid #06142c}
+.portrait img{image-rendering:pixelated;position:absolute;width:158%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 2px #071223a8)}
+.detail{min-width:0}
+.detail b{display:block;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.ability{display:flex;align-items:center;font-size:.9em;gap:.25em;margin:.1em 0 .22em}
+.ability canvas{image-rendering:pixelated;width:1.65em;height:1.65em}
+.track{height:.55em;background:#081226;border:1px solid var(--hue);border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;background:linear-gradient(#ffffff80,transparent),var(--hue);transform-origin:left;transition:transform .09s linear}
+.powerRow strong{color:#fff1c4;font-size:1.28em;font-variant-numeric:tabular-nums;text-align:center;border-left:1px solid var(--hue);white-space:nowrap}
+.urgent strong{color:#ff9068}
+@media(prefers-reduced-motion:no-preference){
+ .powerRow{animation:slideItem .19s ease-out}
+ @keyframes slideItem{from{opacity:0;transform:translateX(-15px)}}
+ .urgent .track{animation:lastItem .36s ease-in-out infinite alternate}
+ @keyframes lastItem{to{box-shadow:0 0 8px var(--hue)}}
+}
+#mini{top:auto;bottom:12px;width:136px;height:78px;left:calc(50% - 68px);box-sizing:border-box;background:#071932e8!important;border:2px solid #6bddff!important;box-shadow:0 3px 0 #071225!important}
+#bars,#powerHud{background:var(--ink)!important;border-color:#6bdcf8!important;font:900 14px Nunito,Arial,sans-serif;box-sizing:border-box}
+#bars .bar,#powerHud .bar{border-radius:4px}
+#bars>div:first-child{color:#89ffcb}
+#bars>div:nth-child(3){color:#ffe396}
+#powerHud{border-color:#be92ff!important}
+#powerPct{color:#ffe398}
+#powerHint{display:none}
+body.playing #powerBtn{background:linear-gradient(90deg,#854bde var(--pct,0%),#191c3bea 0)!important;border-color:#d0adff!important;color:white!important}
+#powerBtn:disabled{opacity:.86}
+@media(min-width:701px) and (pointer:fine),(min-width:701px) and (pointer:none){
+ #bars,#powerHud{bottom:14px;width:min(30vw,352px);transform:none;padding:9px 13px;height:62px}
+ #bars{left:14px;grid-template-columns:70px 1fr;gap:5px}
+ #bars .bar,#powerHud .bar{height:11px}
+ #powerHud{left:auto;right:14px;padding-right:86px}
+ body.playing #powerBtn{right:24px;bottom:24px;font:900 10px Nunito,sans-serif;width:66px;height:42px;padding:2px;box-shadow:none!important}
+ #keys:not(:hover):not(:focus):not(:focus-within){max-height:17px;overflow:hidden;font-size:0;padding:5px 10px}
+ #keys:not(:hover):not(:focus):before{content:'?   Controles';font:800 11px Nunito,Arial,sans-serif}
+ #keys{bottom:82px;left:14px}
+ #keys:hover,#keys:focus{max-height:40vh;overflow:auto}
+ body.playing #pokeCard{top:96px;left:auto;right:10px;width:152px;background:var(--ink)!important}
+ #pokeCard:not(:hover):not(:focus) .sbBars{display:none}
+ #pokeCard img{width:32px;height:32px}
+ #top .chip{font-size:16px;padding-inline:22px}
+ #top #score{min-width:72px}
+}
+@media(min-width:701px) and (max-width:960px){
+ #top{transform:translateX(-50%) scale(.76);transform-origin:top center}
+ #clock{top:42px}
+ #pickupHUD{font-size:11px}
+ #bars,#powerHud{font-size:11px}
+ #powerHud{padding-left:6px;padding-right:78px}
+ body.playing #pokeCard{width:126px}
+}
+@media(pointer:coarse),(max-width:700px){
+ #envChip,#netChip{top:4px;left:5px;font-size:9px;padding:2px 5px;max-width:148px}
+ #netChip{top:24px}
+ #pickupHUD{top:40px;left:5px;font-size:10px;gap:3px}
+ body.netGuest #pickupHUD,body.netHost #pickupHUD{top:62px}
+ .powerRow{grid-template-columns:3.3em 7.8em 3.6em;gap:.28em;padding:2px;border-width:1px;border-radius:5px}
+ .powerRow strong{font-size:1.12em}
+ .portrait{height:3.1em}
+ .ability canvas{width:1.35em;height:1.35em}
+ .track{height:3px}
+ #mini{bottom:5px;width:86px;height:49px;left:calc(50% - 43px)}
+ #bars{bottom:6px;left:calc(50% - 105px);width:106px;transform:translateX(-50%);font-size:9px}
+ body.playing #powerBtn{right:auto;left:calc(50% + 53px);bottom:8px;width:85px;white-space:nowrap;font:900 10px Nunito,sans-serif;padding:7px 1px}
+ body.playing:not(.laying) #powerBtn{background:linear-gradient(90deg,#8945dfda var(--pct,0%),#191c3bd9 0)!important}
+ #top .chip{min-width:72px}
+}
+@media(max-width:630px){
+ #mini{height:39px;width:68px;left:calc(50% - 34px)}
+ #bars{left:calc(50% - 80px);width:78px}
+ body.playing #powerBtn{left:calc(50% + 38px);width:68px;font-size:9px}
+}
+body.l4 #pickupHUD{font-size:10px}
+.portrait{overflow:hidden}
+body.laying #pickupHUD{pointer-events:auto}
+body.l4 .powerRow[data-team="0"]{border-left:4px solid #5ef1ff}
+body.l4 .powerRow[data-team="1"]{border-left:4px solid #ff6676}
+body.l4 #pickupHUD{grid-template-columns:auto auto}
+body.l4 .powerRow{grid-template-columns:3.3em 8em 3.7em}
+body.l4 .portrait{height:3.3em}
+@media(max-width:860px){
+ .l4p{width:clamp(75px,17vw,125px);padding:4px;font-size:9px}
+ body.l4 #mini{width:11vw;left:44.5%;height:6.6vw}
+}
+@media(max-width:700px){
+ #keys,#pokeCard,#powerHud{display:none!important}
+ #bars>div:not(.bar){display:none}
+ #bars .bar{margin:2px 0;height:7px}
+ #bars{padding:3px}
+ #top{top:3px;transform:translateX(-50%) scale(.56);transform-origin:top center}
+}
+@media(max-width:550px){
+ body.playing #chg{right:6px!important;top:32px!important}
+ body.playing #setBtn{right:74px!important;top:32px!important}
+ body.playing #powerBtn{bottom:48px;left:calc(50% - 34px)}
 }
 </style></head><body>
 </div>
 <div id="vig"></div><div id="flash"></div><canvas id="mini" width="176" height="106"></canvas><div id="envChip"></div><div id="netChip"></div>
 <div id="top"><div class="chip" id="n0"></div><div id="score">0 : 0</div><div class="chip" id="n1"></div></div>
-<div id="clock">90</div>
-<div id="pickupHUD" hidden><canvas width="32" height="32"></canvas><b></b><span></span></div><div id="msg"></div><div id="toast"></div>
-<div id="keys"><span id="keysTxt"></span> · <b>🎮 Xbox:</b> stick mover · A pase · RB pase aéreo · B placaje · X cambiar · RT tiro (mantener/cargar) · LB correr · Y poder<div id="warn"></div></div>
+<div id="clock">01:30</div>
+<div id="pickupHUD" hidden></div><div id="msg"></div><div id="toast"></div>
+<div id="keys" tabindex="0" aria-label="Ayuda de controles"><span id="keysTxt"></span> · <b>🎮 Xbox:</b> stick mover · A pase · RB pase aéreo · B placaje · X cambiar · RT tiro (mantener/cargar) · LB correr · Y poder<div id="warn"></div></div>
 <div id="touch"><div id="joy"><div id="joyK"></div></div><div class="actions"><button data-a="switch">CAMBIAR</button><button data-a="sprint">CORRER</button><button class="pass" data-a="pass">PASE</button><button class="pass" data-a="lob">AIRE</button><button data-a="tackle">PLACAR</button><button class="shoot" data-a="shoot">TIRO</button></div></div>
-<div id="bars"><div>Energía</div><div class="bar"><i id="b1" style="background:#5bd16b"></i></div><div>Tiro cargado</div><div class="bar"><i id="b2"></i></div></div><div id="powerHud"><div>⚡ PODER DE EQUIPO <b id="powerPct">0%</b></div><div class="bar"><i id="bp"></i></div><div id="powerHint">Mantén la posesión para cargar · Q activa</div></div><button id="powerBtn" title="Activar poder">⚡ PODER (Q)</button>
+<div id="bars"><div>Energía</div><div class="bar"><i id="b1" style="background:#5bd16b"></i></div><div>Tiro</div><div class="bar"><i id="b2"></i></div></div><div id="powerHud"><div>⚡ Poder de equipo <b id="powerPct">0%</b></div><div class="bar"><i id="bp"></i></div><div id="powerHint">Mantén la posesión para cargar · Q activa</div></div><button id="powerBtn" title="Activar poder">⚡ PODER (Q)</button>
 <button id="setBtn" title="Ajustes (Esc)">⚙ Ajustes</button>
 <div id="cfg"><div id="cfgBox"><h2>Ajustes</h2><p>El juego se pausa mientras esta ventana está abierta. (Esc para abrir o cerrar)</p>
 <div class="crow"><label>Volumen general <span id="vMasterT"></span></label><input id="vMaster" type="range" min="0" max="100"></div>
@@ -831,7 +930,7 @@ body.playing #pickupHUD:not([hidden]){display:flex}
 <div id="subs"><div id="sbBox"><h2>🔄 Cambios <span id="sbCount">0/3</span></h2>
 <div class="sbCols"><div><h4>EN EL CAMPO</h4><div id="sbField"></div></div><div><h4>BANCA</h4><div id="sbBench"></div></div></div>
 <div id="sbHint"></div><div class="bdBtns"><button id="sbClose" type="button">Listo</button></div></div></div>
-<button id="subBtn" type="button">🔄 Cambios (C)</button><div id="pokeCard"></div>
+<button id="subBtn" type="button">🔄 Cambios (C)</button><div id="pokeCard" tabindex="0"></div>
 <div id="online"><div id="onBox"><h2>🌐 Jugar online</h2>
 <div id="onChoose"><button id="onHost" type="button">Crear sala</button><div class="onOr">— o —</div><div class="onJoin"><input id="onCode" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="onJoin" type="button">Unirse</button></div></div>
 <div id="onHostView" style="display:none"><div>Código de la sala</div><div id="onCodeBig">·····</div><button id="onCopy" type="button">Copiar código</button></div>
@@ -2327,23 +2426,43 @@ function makeLootArt(types,fall,expire){
   orbit:part(wave,2,true),halo:part(glow,2,false,true)
  }));
  const hot=part(glow,1,true,true),core=part(flame[0],2);
- const badge=$('pickupHUD');
- let previous='';
+ const badge=$('pickupHUD'),cards=new Map();
+ function createCard(p,k){
+  const spec=types[k],row=document.createElement('div');
+  row.className='powerRow';
+  row.dataset.team=p.t;
+  row.style.setProperty('--hue',hex(spec.tint));
+  row.innerHTML='<div class="portrait"><img alt=""></div><div class="detail"><b></b><div class="ability"><canvas width="32" height="32"></canvas><span></span></div><div class="track"><i></i></div></div><strong></strong>';
+  const img=row.querySelector('img'),name=row.querySelector('b');
+  img.onerror=()=>{
+   img.onerror=null;
+   if(p.spriteCanvas)img.src=p.spriteCanvas.toDataURL();
+   else img.hidden=true;
+  };
+  img.src=spr(p.id);
+  name.textContent=pretty(p.name||('#'+p.id));
+  row.querySelector('span').textContent=spec.name;
+  row.querySelector('canvas').getContext('2d').drawImage(icons[k].image,0,0);
+  badge.appendChild(row);
+  cards.set(p,{row,k,line:row.querySelector('i'),timer:row.querySelector('strong')});
+ }
  function showPower(live){
-  const p=live&&!L4.on?user():null,k=p?.pickup;
-  if(!k){
-   if(previous){badge.hidden=true;previous=''}
-   return;
+  for(const [p,c] of cards){
+   if(!live||!P.includes(p)||p.pickup!==c.k||(!L4.on&&p.t!==LT())){
+    c.row.remove();cards.delete(p);
+   }
   }
-  const spec=types[k],secs=Math.ceil(p.buffTicks/49.2);
-  const label=p.buffTicks>spec.span-83?spec.hint:spec.name;
-  const id=k+'-'+secs+label;
-  if(id===previous)return;
-  previous=id;badge.hidden=false;
-  const ctx=badge.firstElementChild.getContext('2d');
-  ctx.clearRect(0,0,32,32);ctx.drawImage(icons[k].image,0,0);
-  badge.style.setProperty('--hue',hex(secs<=2?0xffb274:spec.tint));
-  badge.children[1].textContent=label;badge.lastElementChild.textContent=secs+' s';
+  if(live)for(const p of P){
+   if(!p.pickup||(!L4.on&&p.t!==LT()))continue;
+   if(!cards.has(p))createCard(p,p.pickup);
+   const c=cards.get(p),v=Math.ceil(p.buffTicks/4.92);
+   if(v===c.last)continue;
+   c.last=v;
+   c.timer.textContent=(v/10).toFixed(1)+' s';
+   c.line.style.transform='scaleX('+Math.min(1,p.buffTicks/types[c.k].span)+')';
+   c.row.classList.toggle('urgent',v<=20);
+  }
+  if(badge.hidden!==!cards.size)badge.hidden=!cards.size;
  }
  function site(q,i,t){
   const {x,z,age,kind}=q,a=sites[i],tint=types[kind].tint;
@@ -3048,7 +3167,7 @@ async function start(){
 }
 // Online: la partida (y la revancha) solo empieza cuando AMBOS jugadores confirman "Listo".
 $('go').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};$('re').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};
-const toMenu=(fromNet)=>{matchStartToken++;Terrain.reset();Loot.clear();stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';showMenuPreview();if(window.wizGo)wizGo(2)};
+const toMenu=(fromNet)=>{matchStartToken++;Terrain.reset();Loot.clear();$('pickupHUD').hidden=true;stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';showMenuPreview();if(window.wizGo)wizGo(2)};
 $('chg').onclick=toMenu;$('ch2').onclick=toMenu;
 
 // ---------- render ----------
@@ -3838,9 +3957,10 @@ function render(t){pollSplashPad();const dt=Math.min(.1,clk.getDelta());guestFra
    const stretch=cl(bs*.10,0,.18),landing=air<.18&&Math.abs(B.vh||0)>.1?.07:0;
    ballM.scale.set(1+stretch,Math.max(.82,1-stretch*.55-landing),1-stretch*.32);
    ballM.material.emissive.setHex(Loot.flame()?0xc63802:B.sup?0xff2200:0);
-  if(L4.on)l4HudTick();$('b1').style.width=sta*100+'%';$('b2').style.width=Math.min(100,charge*100)+'%';$('bp').style.width=power+'%';$('powerPct').textContent=Math.floor(power)+'%';$('powerBtn').style.display=ready?'block':'none';$('powerBtn').classList.toggle('readyPower',power>=100);$('powerBtn').disabled=power<100;$('b2').style.background=charge>=1?'#ff4d4d':'#ffd23f';
+  if(L4.on)l4HudTick();$('b1').style.width=sta*100+'%';$('b2').style.width=Math.min(100,charge*100)+'%';$('bp').style.width=power+'%';$('powerBtn').style.setProperty('--pct',power+'%');$('powerPct').textContent=Math.floor(power)+'%';$('powerBtn').style.display=ready?'block':'none';$('powerBtn').classList.toggle('readyPower',power>=100);$('powerBtn').disabled=power<100;$('b2').style.background=charge>=1?'#ff4d4d':'#ffd23f';
   const clockFace=$('clock'),clockSecs=Math.max(0,Math.ceil(time/60));
-  if(clockFace.textContent!==String(clockSecs))clockFace.textContent=clockSecs;
+  const stamp=String(Math.floor(clockSecs/60)).padStart(2,'0')+':'+String(clockSecs%60).padStart(2,'0');
+  if(clockFace.textContent!==stamp)clockFace.textContent=stamp;
   clockFace.classList.toggle('closing',clockSecs<=10&&clockSecs>0);if(((t/16)|0)%2===0)drawMini();
   // Zoom y seguimiento suave del balón.
   if(cameraCue){
@@ -4244,7 +4364,7 @@ function aimArrowTick(){
 }
 // ================= EDITOR DE INTERFAZ (posición y tamaño) =================
 const LAY_ELS=[['joy','#joy','Joystick'],['bsw','#touch [data-a=switch]','Botón CAMBIAR'],['bsp','#touch [data-a=sprint]','Botón CORRER'],['bpa','#touch [data-a=pass]','Botón PASE'],['blo','#touch [data-a=lob]','Botón AIRE'],['bta','#touch [data-a=tackle]','Botón PLACAR'],['bsh','#touch [data-a=shoot]','Botón TIRO'],
- ['pbtn','#powerBtn','Botón PODER'],['bars','#bars','Barras de energía'],['phud','#powerHud','Poder de equipo'],['top','#top','Marcador'],['clock','#clock','Reloj'],['mini','#mini','Minimapa'],['env','#envChip','Clima/estadio'],['keys','#keys','Ayuda de controles'],['pcard','#pokeCard','Ficha del Pokémon'],['set','#setBtn','Ajustes'],['chg','#chg','Equipos'],['sub','#subBtn','Cambios']];
+ ['pbtn','#powerBtn','Botón PODER'],['bars','#bars','Barras de energía'],['phud','#powerHud','Poder de equipo'],['top','#top','Marcador'],['clock','#clock','Reloj'],['mini','#mini','Minimapa'],['loot','#pickupHUD','Poderes activos'],['env','#envChip','Clima/estadio'],['keys','#keys','Ayuda de controles'],['pcard','#pokeCard','Ficha del Pokémon'],['set','#setBtn','Ajustes'],['chg','#chg','Equipos'],['sub','#subBtn','Cambios']];
 let LAY={};try{LAY=JSON.parse(localStorage.getItem('pokeStrikersLayout')||'{}')||{}}catch(e){LAY={}}
 const layEl=id=>{const r=LAY_ELS.find(a=>a[0]===id);return r?document.querySelector(r[1]):null};
 function layApply(id){const el=layEl(id);if(!el)return;const v=LAY[id];if(!v){el.style.translate='';el.style.scale='';return}el.style.translate=(v.x||0)+'px '+(v.y||0)+'px';el.style.scale=String((v.s||100)/100)}
