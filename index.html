@@ -1486,9 +1486,14 @@ body.netHost .wzShelf,body.netGuest .wzShelf{display:none}
 #league .twCoins em{color:#ffdf8b;background:transparent;font:inherit;padding:0}
 #league .tw .twPlayer{position:absolute;bottom:var(--edge);left:var(--left);gap:.62em;text-align:left;padding:.38em .9em .45em .4em;--sz:3.05em;background:linear-gradient(125deg,#372437 72%,#492e3b 72%)}
 .twFace{display:grid;place-items:center;position:relative;overflow:hidden;width:var(--sz);height:var(--sz);flex:none}
-.twFace img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.twFace i{display:block;width:69.23%;height:100%;background-repeat:no-repeat;background-size:1200% 800%;background-position:var(--center) var(--top);image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){
+ .tw-look .twFace i{animation:twWalk .65s steps(1,end) infinite}
+ .tw-look button:nth-child(even) i{animation-delay:-.32s}
+ @keyframes twWalk{0%,50%,100%{background-position:var(--center) var(--top)}25%{background-position:var(--left) var(--top)}75%{background-position:var(--right) var(--top)}}
+}
 .twPlayer .twFace,.twPlayer .lgPic{background:#ffdc85;border-radius:3px;color:var(--ink);text-shadow:none}
-.twPlayer .twFace img{position:absolute;width:162%;height:162%;left:-31%;top:-8%}
+.twPlayer .twFace i{position:absolute;width:123%;height:178%;left:-11.5%;top:-34%}
 #league .twPlayer b{font-size:.98em;max-width:13em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #league .twPlayer .twGlyph{margin-left:.4em;width:1.4em}
 #league .twInteract{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));right:var(--right);min-height:50px}
@@ -1513,7 +1518,7 @@ body.netHost .wzShelf,body.netGuest .wzShelf{display:none}
 .twLine,.twRivals,.twBadges,.twDialog footer{display:flex;gap:.62em;align-items:center}
 .twDialog footer{flex-wrap:wrap}
 .twRivals{--sz:65px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative;width:10.8em;max-width:35%;height:7.3em;align-items:end;justify-items:center;background:linear-gradient(163deg,var(--light) 55%,var(--deep) 55%);border:2px solid var(--ink);border-radius:5px}
-.twRivals .twFace{position:absolute;top:2px;left:50%;transform:translateX(-50%);--sz:5.45em;color:var(--paper)}
+.twRivals .twFace{position:absolute;top:2px;left:50%;transform:translateX(-50%);--sz:4.85em;color:var(--paper)}
 .twRivals .lgPic{--sz:3.35em;color:var(--paper);background:#18334840}
 .twBadges{flex:none}
 #league .tw-look footer{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));--sz:5em}
@@ -6847,24 +6852,31 @@ const Town=(()=>{
  };
  const stampIcon=kind=>'<svg aria-hidden="true" class="twGlyph" viewBox="0 0 24 24" shape-rendering="crispEdges">'+stamps[kind]+'</svg>';
 
- const trainers=['Falkner','Whitney','Bugsy','Erika','Falkner','Brock','Jasmine','Drake','Whitney','Wattson','Falkner','Misty'];
- const actor=name=>{
-  const url=trainerURL(name);
-  if(!images.has(url)){
-   const a=new Image();
-   a.crossOrigin='anonymous';
-   a.onerror=()=>{a.onerror=null;a.removeAttribute('crossorigin');a.src=url};
-   a.src=url;images.set(url,a);
-  }
-  return images.get(url);
- };
+ // Openmon NPC Sprites Set-1, Screen Smith (CC0), láminas originales 1 y 2.
+ // https://screensmith.itch.io/openmon-npc-sprites-set-1
+ // Cada bloque tiene 3 poses de 18 × 26 y 4 filas: sur, oeste, este, norte.
+ const trainers=[14,6,5,2,14,0,7,3,6,1,14,10];
+ // Las claves anteriores siguen identificando las seis opciones del guardado.
+ const kits={Red:[8,'Rojo'],Blue:[9,'Cielo'],Flannery:[11,'Lima'],Candice:[15,'Rosa'],Cynthia:[12,'Violeta'],Morty:[13,'Pino']};
+ const strides=[0,1,2,1];
+ function bearing(dx,dy,prev){
+  const x=Math.abs(dx),y=Math.abs(dy);
+  if(x+y<.001)return prev;
+  // Mantener el eje durante diagonales y pequeñas correcciones de la palanca.
+  const side=x>y*1.16||x*1.16>=y&&(prev===1||prev===2);
+  return side?(dx<0?1:2):(dy<0?3:0)
+ }
+ function facing(a,b){
+  return bearing(b.x-a.x,b.y-a.y,a.row)
+ }
  const readyImage=img=>img&&img.complete&&img.naturalWidth>0;
  function mount(){
   const mem=memory(),zone=mem.zone===1&&s.cleared>=6?1:0;
   mem.zone=zone;
   const area=townPlan(zone,s.cleared),nav=makeTownPaths(area),src=area.file;
   const savedPos=mem.where[zone],pos=savedPos&&nav.open(savedPos.x,savedPos.y)?savedPos:nav.snap(...area.start);
-  const hero={x:pos.x,y:pos.y,face:1,step:0,dir:0};
+  const row=[0,1,2,3].includes(savedPos?.row)?savedPos.row:0;
+  const hero={x:pos.x,y:pos.y,row,step:0,dir:[0,2,6,4][row],stride:0,moving:false};
   const mate=s.roster[s.line[0]],buddy={x:hero.x,y:hero.y,dir:0};
   const trail=[{x:hero.x,y:hero.y}];
   // No poner al compañero dentro de una pared al volver de una partida.
@@ -6880,15 +6892,20 @@ const Town=(()=>{
   const objective=next();
   const backdrop=imageAt('./assets/arena/pueblo-'+src+'.webp');
   const badgeImg=imageAt(badgeURL(s.color,s.crest));
-  const models=['Red','Blue','Flannery','Candice','Cynthia','Morty'];
-  const avatar=models.includes(mem.avatar)?mem.avatar:models[0],coach=actor(avatar);
+  const sheets=[1,2].map(i=>imageAt('./assets/arena/pueblo-personas'+i+'.png'));
+  const models=Object.keys(kits),avatar=models.includes(mem.avatar)?mem.avatar:models[0];
+  const coach=kits[avatar][0];
   const lead=mem.lead===true,secondary=s.roster[s.line[1]];
   const partnerData=p=>({p,sheet:crowdAnimFor(p.id),icon:imageAt(spr(p.id))});
-  const first=partnerData(mate);let second=lead?partnerData(secondary):null;
+  const first=partnerData(mate),second=lead?partnerData(secondary):null;
   const progress=Math.min(6,Math.max(0,s.cleared-zone*6));
-  const portrait=n=>'<span class="twFace"><img alt="'+n+'" src="'+trainerURL(n)+'"></span>';
-
-  for(const o of points)if(o.k==='rival'&&!o.flag)o.art=actor(trainers[o.id]);
+  function portrait(id){
+   const col=id%4*3,top=Math.floor(id%8/4)*4;
+   return '<span class="twFace" aria-hidden="true"><i style="background-image:url('+sheets[id>>3].src+');--top:'+top*100/7+'%;--left:'+col*100/11+'%;--center:'+(col+1)*100/11+'%;--right:'+(col+2)*100/11+'%"></i></span>';
+  }
+  for(const o of points)if(o.k==='rival'&&!o.flag){
+   o.art=trainers[o.id];o.row=0;
+  }
   root.innerHTML=`<section class="tw ${zone?'twSea':''}" aria-label="Explorar ${area.name}">
    <canvas class="twMap" aria-label="Camina con WASD, las flechas o tocando el camino"></canvas>
    <header class="twHead">
@@ -6901,7 +6918,7 @@ const Town=(()=>{
     <div class="twTools">${btn('map',stampIcon('map')+'Ruta')}<button type="button" data-town="bag">${stampIcon('bag')}Mochila <span class="twCoins">${stampIcon('star')}<em>${coins()}</em></span></button></div>
    </header>
    <button type="button" class="twPlayer" data-town="look" aria-label="Cambiar personaje">
-    ${lead?pic(mate.id,mate.shiny):portrait(avatar)}<div><small>PERSONAJE</small><b>${lead?shinyName(mate):s.coach}</b></div>${stampIcon('cap')}
+    ${lead?pic(mate.id,mate.shiny):portrait(coach)}<div><small>PERSONAJE</small><b>${lead?shinyName(mate):s.coach}</b></div>${stampIcon('cap')}
    </button>
    <div class="twStick" aria-hidden="true"><i></i></div>
    <button class="twInteract" type="button" data-town="use"><em>${touchLabel()}</em> <span>Destinos</span></button>
@@ -6917,11 +6934,11 @@ const Town=(()=>{
   box.classList.toggle('twMobile',touch);interact.firstElementChild.textContent=touch?'A':'E';
   function remember(){
    if(!dirty)return;
-   mem.where[zone]={x:Math.round(hero.x*10)/10,y:Math.round(hero.y*10)/10};
+   mem.where[zone]={x:Math.round(hero.x*10)/10,y:Math.round(hero.y*10)/10,row:hero.row};
    dirty=false;save();
   }
   function reset(){
-   held.clear();joyId=null;jx=jy=0;nub.style.transform='';aim=null;route=[];spot=null;
+   hero.moving=false;hero.stride=0;held.clear();joyId=null;jx=jy=0;nub.style.transform='';aim=null;route=[];spot=null;
   }
   function note(msg){
    notice.textContent=msg;notice.hidden=false;stamp=performance.now()+2700;
@@ -6945,7 +6962,7 @@ const Town=(()=>{
   function looks(){
    dialog('VESTUARIO · '+area.name,'Tu personaje',
     'Elige entrenador o guía a tu equipo con '+shinyName(mate)+'. Tu alineación se mantiene.',
-    [...models.map(n=>['wear-'+n,portrait(n)+'<b>'+n+'</b>',!lead&&n===avatar]),
+    [...models.map(n=>['wear-'+n,portrait(kits[n][0])+'<b>'+kits[n][1]+'</b>',!lead&&n===avatar]),
      ['wear-captain',pic(mate.id,mate.shiny)+'<b>'+shinyName(mate)+'</b>',lead]],'','look');
   }
 
@@ -6965,6 +6982,9 @@ const Town=(()=>{
   }
   function talk(o){
    if(!o)return;
+   if(o.k==='rival'&&!o.flag){
+    hero.row=facing(hero,o);hero.dir=[0,2,6,4][hero.row];o.row=facing(o,hero);dirty=true;
+   }
    if(o.k==='rival'){
     const i=o.id,st=M.stages[i],won=i<s.cleared,locked=i>s.cleared;
     const tip=locked?'Primero tienes que vencer a '+M.stages[s.cleared].rival+'.':won?'¿Volvemos a jugar? Una revancha cuenta para tus huevos.':st.line;
@@ -7112,10 +7132,21 @@ const Town=(()=>{
    }
    const moved=distance(before,hero);
    if(moved>.01){
-    if(Math.abs(before.x-hero.x)>.1)hero.face=hero.x<before.x?-1:1;
-    hero.dir=(Math.round(Math.atan2(before.x-hero.x,hero.y-before.y)*4/Math.PI)+8)%8;
+    const vx=hero.x-before.x,vy=hero.y-before.y;
+    hero.row=bearing(vx,vy,hero.row);
+    hero.dir=(Math.round(Math.atan2(-vx,vy)*4/Math.PI)+8)%8;
+    // El paso sigue la distancia real incluso si se corre, se toca el mapa o baja el FPS.
+    hero.stride=(hero.stride+moved)%64;
+    hero.moving=true;
     hero.step+=moved*.105;walked+=moved;stepTime=now;dirty=true;follow();
-   }else if(dirty&&now-stepTime>400)remember();
+   }else{
+    hero.moving=false;hero.stride=0;
+    if(dx||dy){
+     const nextRow=bearing(dx,dy,hero.row);
+     if(nextRow!==hero.row){hero.row=nextRow;hero.dir=[0,2,6,4][hero.row];dirty=true}
+    }
+    if(dirty&&now-stepTime>400)remember();
+   }
    near=null;let range=73;
    for(const p of available()){
     const d=distance(hero,p);if(d<range){range=d;near=p}
@@ -7184,7 +7215,7 @@ const Town=(()=>{
    const {x,y,k}=p,rival=k==='rival',d=distance(hero,p);
    if(!active&&!rival&&d>424)return;
    const bob=active?Math.round(Math.sin(now*.005)*2):0;
-   const bottom=Math.round(y-(rival?p.flag?49:79:k==='plaza'?51:k==='pitch'?16:k==='fountain'?98:k==='gate'?44:66)+bob);
+   const bottom=Math.round(y-(rival?p.flag?49:76:k==='plaza'?51:k==='pitch'?16:k==='fountain'?98:k==='gate'?44:66)+bob);
    const name=(rival&&p.id<s.cleared?'✓  ':'')+title(p);
    const fs=Math.max(14,Math.min(21,14/scale));
    ctx.font='900 '+fs+'px Nunito,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -7237,27 +7268,31 @@ const Town=(()=>{
    ctx.save();ctx.translate(x,y+(pad?5:0));ctx.scale(flip,1);
    ctx.drawImage(img,b.x0,b.y0,bw,bh,-Math.round(dw/2),-dh,dw,dh);ctx.restore()
   }
-  function human(o,now,player){
-   const x=Math.round(o.x),y=Math.round(o.y),art=player?coach:o.art;
-   const moving=player&&now-stepTime<86&&walked>0;
-   const stride=moving?Math.sin(hero.step):0;
-   const hop=Math.round(Math.abs(stride)*3);
-   const flip=player?hero.face:(x>hero.x?-1:1);
+  function human(o,player){
+   const x=Math.round(o.x),y=Math.round(o.y),id=player?coach:o.art;
+   const moving=player&&hero.moving;
+   if(!player){
+    const range=distance(hero,o);
+    if(range<137)o.row=facing(o,hero);
+    else if(range>164)o.row=0;
+   }
+   const col=moving?strides[Math.floor(hero.stride/16)]:1;
+   const sheet=sheets[id>>3],sx=(id%4*3+col)*18,sy=(Math.floor(id%8/4)*4+o.row)*26;
    if(moving)steps(x,y);
-   shadow(x,y,player?18:16);
-   if(readyImage(art)){
-    fitted(art,x+Math.round(1.6*stride),y-hop,player?76:69,player?68:63,flip)
-   }else if(!player&&readyImage(imageAt(spr(M.stages[o.id].ids[0])))){
-    fitted(imageAt(spr(M.stages[o.id].ids[0])),x,y,58,63,1)
+   shadow(x,y,18);
+   if(readyImage(sheet)){
+    // El pie se apoya en el borde inferior de la celda. El movimiento de
+    // brazos, piernas y cabeza ya está en el dibujo de cada fotograma.
+    ctx.drawImage(sheet,sx,sy,18,26,x-27,y-76,54,78);
    }else{
     const badge=player?badgeImg:imageAt(badgeURL(o.id%M.colors.length,o.id%3));
-    if(readyImage(badge))ctx.drawImage(badge,x-20,y-46-hop,40,44);
+    if(readyImage(badge))ctx.drawImage(badge,x-20,y-46,40,44);
    }
-   if(player)playerMark(x,y-hop,readyImage(art)?78:48)
+   if(player)playerMark(x,y,readyImage(sheet)?67:48)
   }
   function partner(now,pos,data,player){
    const x=Math.round(pos.x),y=Math.round(pos.y),sheet=data.sheet;
-   const moving=now-stepTime<110&&walked>0;
+   const moving=hero.moving;
    if(player&&moving)steps(x,y);
    shadow(x,y,player?19:15);ctx.save();
    if(data.p.shiny)ctx.filter='hue-rotate(145deg) saturate(1.3)';
@@ -7295,7 +7330,7 @@ const Town=(()=>{
     ctx.fillStyle='rgba(224,255,255,'+a*.85+')';ctx.fillRect(x1+Math.sin(phase*.34)*3,y1,12,2);
     if(i%4===0)sparkle(x1,y1,a,'#bcfcff')
    }
-   if(!zone)board(...area.sites.plaza);
+
    if(spot){
     ctx.strokeStyle='#0f274990';ctx.lineWidth=5;ctx.setLineDash([4,13]);
     ctx.beginPath();ctx.moveTo(hero.x,hero.y);
@@ -7303,13 +7338,12 @@ const Town=(()=>{
     ctx.stroke();ctx.strokeStyle='#fff7bc';ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);
     ctx.strokeStyle='#fffbd2';ctx.beginPath();ctx.ellipse(spot.x,spot.y,17,7,0,0,Math.PI*2);ctx.stroke()
    }
-   const npcs=available().filter(o=>o.k==='rival'&&!o.flag);
-   const captain=lead||(coach.complete&&!readyImage(coach)&&(first.sheet?.ready||readyImage(first.icon)));
-   if(captain&&!second)second=partnerData(secondary);
+   const npcs=available().filter(o=>o.k==='plaza'||(o.k==='rival'&&!o.flag));
    for(const p of [...npcs,hero,buddy].sort((a,b)=>a.y-b.y)){
-    if(p===buddy)partner(now,buddy,captain?second:first,false);
-    else if(p===hero&&captain)partner(now,hero,first,true);
-    else human(p,now,p===hero);
+    if(p.k==='plaza')board(p.x,p.y);
+    else if(p===buddy)partner(now,buddy,lead?second:first,false);
+    else if(p===hero&&lead)partner(now,hero,first,true);
+    else human(p,p===hero);
    }
    pinBoxes.length=0;
    for(const p of [objective,...available().filter(p=>p!==objective)]){
