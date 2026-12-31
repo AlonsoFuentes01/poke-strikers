@@ -524,7 +524,7 @@ function lightSet(mesh,part,uniforms){
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vArenaPos;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvArenaPos=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
-   '#include <common>\nvarying vec3 vArenaPos;uniform float uClock,uStage,uSun,uPart,uShow,uBeat;float skyHash(vec2 p){\n vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));\n h+=dot(h,h.yzx+33.33);\n return fract((h.x+h.y)*h.z);\n}\nfloat skyNoise(vec2 p){\n vec2 i=floor(p),f=fract(p);\n f=f*f*(3.-2.*f);\n return mix(mix(skyHash(i),skyHash(i+vec2(1,0)),f.x),\n   mix(skyHash(i+vec2(0,1)),skyHash(i+vec2(1,1)),f.x),f.y);\n}\n')
+   '#include <common>\nvarying vec3 vArenaPos;uniform float uClock,uStage,uSun,uPart,uShow,uBeat,uElapsed;float skyHash(vec2 p){\n vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));\n h+=dot(h,h.yzx+33.33);\n return fract((h.x+h.y)*h.z);\n}\nfloat skyNoise(vec2 p){\n vec2 i=floor(p),f=fract(p);\n f=f*f*(3.-2.*f);\n return mix(mix(skyHash(i),skyHash(i+vec2(1,0)),f.x),\n   mix(skyHash(i+vec2(0,1)),skyHash(i+vec2(1,1)),f.x),f.y);\n}\n')
    .replace('#include <color_fragment>',`#include <color_fragment>
 // The low sun catches the upper-left faces. Cool fill keeps the dark outlines.
 vec3 point=vArenaPos;
@@ -692,6 +692,50 @@ if(uPart>3.5){
  diffuseColor.rgb+=vec3(1.,.34,.019)*(.052+.097*heat+.24*uShow)*ember;
  diffuseColor.rgb+=vec3(.81,.19,.018)*blast*(.18+.43*heat+.55*uShow);
  }
+ // Los detalles de la fachada usan coordenadas de su propia ilustración.
+ vec2 tile=floor(vec2(vUv.x,1.-vUv.y)*vec2(1672.,941.))+.5;
+ if(uStage<.5){
+  vec2 hand=tile-vec2(tile.x<836.?697.:975.,112.);
+  if(dot(hand,hand)<148.){
+   float second=floor(uElapsed*2.)*.05235988;
+   vec2 dir=vec2(sin(second),-cos(second));
+   vec2 hour=vec2(sin(second/12.+1.04),-cos(second/12.+1.04));
+   float h=length(hand-hour*clamp(dot(hour,hand),-.8,7.7));
+   float m=length(hand-dir*clamp(dot(dir,hand),-1.8,11.5));
+   float ink=1.-smoothstep(.65,1.67,min(h-.43,m));
+   vec3 disc=vec3(1.,.923,.768)*(.93+.07*uSun);
+   disc=mix(disc,vec3(.095,.036,.042),ink);
+   diffuseColor.rgb=mix(disc,vec3(.87,.37,.02),1.-step(1.7,length(hand)));
+  }
+  // Reflejo en los remates dorados y las ventanas al pasar el sol.
+  if(tile.y<185.){
+   float run=abs(mod(tile.x-.56*tile.y-uClock*155.,1470.)-720.);
+   float glass=smoothstep(.12,.42,diffuseColor.b-diffuseColor.r);
+   float brass=smoothstep(.19,.59,diffuseColor.g-diffuseColor.b)*step(.52,diffuseColor.r);
+   float glint=(1.-smoothstep(2.,22.,run))*(glass*.34+brass);
+   diffuseColor.rgb+=vec3(.34,.26,.12)*glint*uSun*(1.-smoothstep(210.,442.,abs(tile.x-836.)));
+  }
+ }else if(uStage>1.5){
+  vec2 crest=abs(tile-vec2(836.,81.));
+  float glow=1.-smoothstep(1.,46.,length(crest));
+  float beat=.52+.48*sin(2.7*uClock);
+  vec3 tint=mix(vec3(.09,.17,.22),vec3(.17,.62,.59),uShow);
+  diffuseColor.rgb+=glow*glow*tint*(.62+beat);
+  if(tile.y<235.){
+   float frostLamp=smoothstep(.21,.75,diffuseColor.r-diffuseColor.b)*smoothstep(.14,.56,diffuseColor.g);
+   float flick=.51+.33*cos(uClock*2.2+floor(tile.x*.045))+.16*sin(uClock*.87);
+   diffuseColor.rgb+=vec3(.35,.135,.015)*frostLamp*flick;
+   float shine=(1.-smoothstep(1.,3.,min(crest.x,crest.y)))*(1.-smoothstep(2.,32.,max(crest.x,crest.y)));
+   diffuseColor.rgb+=vec3(.73,1.,.95)*shine*smoothstep(.79,.98,beat);
+  }
+ }else if(tile.y>29.&&tile.y<115.&&abs(tile.x-921.)<193.){
+  // Las vetas del cono se encienden desde el cráter hasta la falda.
+  vec2 slope=tile-vec2(921.,32.);
+  float flow=length(slope*vec2(.62,1.))-.69*sin(slope.x*.26);
+  float crest=.5+.5*cos(flow*.34-uClock*(4.7+2.3*uShow));
+  float molten=smoothstep(.21,.63,diffuseColor.r-diffuseColor.g*.55-diffuseColor.b);
+  diffuseColor.rgb+=vec3(.36,.46,.09)*molten*(.78+.8*uShow)*crest*crest;
+ }
 #endif
 }else{
  float crown=smoothstep(.1,4.6,point.y);
@@ -719,7 +763,7 @@ if(uPart>3.5){
 }
 `);
  };
- mat.customProgramCacheKey=()=>'living-terraces-5';
+ mat.customProgramCacheKey=()=>'living-terraces-6';
 }
 
 // The viewer is on +Z. The morning sun comes from over the left shoulder.
@@ -1150,6 +1194,198 @@ function wildlife(T,root,mode){
  };
 }
 
+// Partículas de la cancha. Un solo lote reutilizable, sin números aleatorios
+// compartidos con la simulación. Cada efecto se reconstruye a partir de su edad.
+function fieldEffects(T,root,mode){
+ const ice=mode==='glacier',hot=mode==='volcano',tau=Math.PI*2;
+ const fx=batch(T,root,'Estelas del terreno',{transparent:true,depthWrite:false,opacity:.93});
+ const O=[0,0,0],max=248;
+ for(let i=0;i<max;i++)fx.quad(O,O,O,O,0xffffff);
+ const mesh=fx.finish(),geom=mesh.geometry,pos=geom.attributes.position,rgb=geom.attributes.color;
+ mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=2;
+ pos.setUsage(T.DynamicDrawUsage);rgb.setUsage(T.DynamicDrawUsage);
+ const colors=(hot?[0xff5f17,0xffc033,0xfff6a5,0x422936,0x824852,0xf8ac70]:
+  ice?[0x6de8ef,0x94faff,0xffffff,0x5588db,0xace6ff,0xe7ffff]:
+  [0xff719f,0xffb8d9,0xfff2c2,0xf37295,0xffdeef,0xfffaf4]).map(k=>new T.Color(k).convertSRGBToLinear());
+ let k=0,last='';
+ function streak(x,y,z,X,Y,Z,r,id){
+  if(r<.005||k>=max*4)return;
+  const dx=X-x,dy=Y-y-(Z-z)*.51,d=r/(Math.hypot(dx,dy)||1),a=-dy*d,b=dx*d;
+  pos.setXYZ(k,x+a,y+b,z);pos.setXYZ(k+1,X+a*.48,Y+b*.48,Z);
+  pos.setXYZ(k+2,X-a*.48,Y-b*.48,Z);pos.setXYZ(k+3,x-a,y-b,z);
+  const c=colors[id];
+  for(let j=0;j<4;j++)rgb.setXYZ(k++,c.r,c.g,c.b);
+ }
+ function sparkle(x,y,z,w){
+  streak(x,y-w,z,x,y+w,z,w*.24,2);
+  streak(x-w*.78,y,z,x+w*.78,y,z,w*.20,1);
+ }
+ const fract=x=>x-Math.floor(x);
+ function impact(site){
+  if(site.w<=0)return;
+  const t=site.z,x=site.x,z=site.y;
+  if(t<0){
+   // Aro que se cierra hasta el radio exacto de impacto.
+   const f=Math.min(1,-t/2.17),r=(hot?3.18:5.03)+1.7*f;
+   for(let j=0;j<8;j++){
+    const a=j*tau/8+t*1.44,b=a+.19;
+    streak(x+r*Math.cos(a),.129,z+r*Math.sin(a),x+r*Math.cos(b),.129,z+r*Math.sin(b),.099,2);
+   }
+   if(!hot||t<-.70)return;
+   for(let i=0;i<20;i++){
+    const q=fract(i*.618+t*1.47),u=Math.max(0,1+(t-q*.21)/.71),h=15*(1-u*u);
+    const X=x+Math.sign(x)*h*.26+Math.sin(i*3.93)*(1+q);
+    const y=h+1.4+q*3.4,Z=z+Math.cos(i*4.21)*1.28;
+    streak(X,y,Z,X+.04,y+.15+.61*q,Z,.135*(1-q),i%3);
+   }
+   return;
+  }
+  const ending=site.w<.98;
+  const elapsed=ending?(1.-site.w)*1.3:t;
+  if(elapsed<1.26){
+   for(let j=0;j<36;j++){
+    const seed=fract(j*.75488),a=j*2.4+x*.17;
+    const u=(elapsed-seed*.135)/(.54+.55*fract(j*.3819));
+    if(u<0||u>1)continue;
+    const v=1.-u,rad=ending?.6+u*2.77:(hot?1.14:3.22)+(1-v*v)*(1.28+3.05*seed);
+    const rise=(ending?.92:hot?3.15:2.02)*(.28+.8*fract(j*.479));
+    const X=x+Math.cos(a)*rad,Z=z+Math.sin(a)*rad,Y=.13+4*u*v*rise;
+    const size=(.092+seed*.135)*Math.min(1,3*v);
+    const r=hot?size:1.55*size;
+    streak(X,Y,Z,X+Math.cos(a+u*4)*r,Y+r,Z+.02,size,j%4===0?3:j%3);
+    if(j%3===0)streak(X,Y+.03,Z+.01,X+r*.41,Y+r*.65,Z+.04,size*.52,hot?4:2);
+   }
+  }
+  if(ending)return;
+  if(hot){
+   for(let i=0;i<12;i++){
+    const u=fract(t*.55+i*.618),a=i*2.4+.7*u,r=1.14+u*.89;
+    const X=x+r*Math.cos(a)+.18*Math.sin(7*u+i),Y=.36+u*(2.15+fract(i*.31)*2.38),Z=z+r*Math.sin(a);
+    const w=.081*Math.sin(Math.PI*u);
+    streak(X,Y,Z,X+.043,Y+2*w,Z,w,i%3);
+   }
+  }else{
+   // Destellos escalonados en el perímetro de la placa.
+   for(let i=0;i<9;i++){
+    const a=i*tau/9+z,r=2.7+fract(i*.63)*2.13;
+    const pulse=Math.max(0,Math.cos(t*3.31+2.4*i));
+    sparkle(x+Math.cos(a)*r,.29,z+Math.sin(a)*r,.44*pulse**5);
+   }
+  }
+ }
+ function stream(show){
+  const dir=show.cycle%2?-1:1,sec=show.sec;
+  // Tres remolinos se desenrollan en el sentido físico del viento.
+  for(let j=0;j<3;j++){
+   const v=fract(.28*sec+j*.35),side=j===1?1:-1;
+   const gain=show.strength*Math.min(1,8*v,8*(1-v));
+   const center=dir*(v*78-39),band=j===2?-4:side*11;
+   let lx,ly,lz;
+   for(let i=0;i<31;i++){
+    const f=i/30,a=sec*2.8-f*5.9+j*2.7;
+    const x=center-dir*f*10+dir*Math.sin(a)*1.97;
+    const y=1.09+.83*Math.sin(a*.92)+.36*Math.cos(a*2);
+    const z=band+Math.cos(a)*2.96+2*Math.sin(x*.21);
+    const w=gain*Math.sin(Math.PI*f);
+    if(i&&Math.abs(x)<32){
+     if(i<19||i>22)streak(lx,ly,lz,x,y,z,.052*w,i<12?5:4);
+     if(i%2===0){
+      const px=x+Math.sin(i*6.71+sec)*.69,pz=z+Math.cos(i*5.1+sec)*.83,py=y+.41*Math.sin(i+sec*5);
+      streak(px,py,pz,px+dir*.34*w,py+Math.cos(i+sec)*.24*w,pz,.15*w,i%5);
+     }
+    }
+    lx=x;ly=y;lz=z;
+   }
+  }
+ }
+  // El jugador deja un rastro de cristales que continúa en su trayectoria
+ // al cambiar de dirección. Se muestrea el modelo ya interpolado.
+ const steps=Array.from({length:6},()=>({x:0,z:0,mark:-1,track:[]}));
+ function tracks(players,a,b,t){
+  if(!ice)return;
+  for(let i=0;i<players.length&&i<steps.length;i++){
+   const p=players[i],q=steps[i],{x,z}=p.g.position;
+   const dx=x-q.x,dz=z-q.z,n=Math.hypot(dx,dz);
+   if(q.mark<0||t-q.mark>.21||n>3||t<q.mark)q.track.length=0;
+   const active=site=>site.w>.02&&site.z>=0&&Math.hypot(x-site.x,z-site.y)<4.85;
+   if(t-q.mark>.043&&n>.025&&n<2.5&&q.mark>0&&t-q.mark<.21&&(active(a)||active(b))){
+    const v=Math.min(1,n/.69),nx=dx/n,nz=dz/n;
+    q.track.push({x,z,t,v,nx,nz});
+   }
+   if(t-q.mark>.043||t<q.mark){q.x=x;q.z=z;q.mark=t}
+   while(q.track.length&&(t-q.track[0].t>.36||q.track.length>7))q.track.shift();
+   for(let j=1;j<q.track.length;j++){
+    const m=q.track[j],l=q.track[j-1],life=Math.max(0,1-(t-m.t)/.36);
+    if(m.t-l.t>.09)continue;
+    for(const side of [-1,1]){
+     const w=side*.34;
+     streak(m.x+m.nz*w,.18,m.z-m.nx*w,l.x+l.nz*w,.18,l.z-l.nx*w,.056*life,side<0?1:2);
+    }
+    const dir=j%2===0?-1:1,dr=dir*(1.21-life)*m.v,sx=m.x+dr*m.nz,sz=m.z-dr*m.nx;
+    const y=.16+life*(1-life)*1.81*m.v;
+    streak(sx,y,sz,sx+.09*dir,y+.15*life,sz,.066*life,2);
+   }
+  }
+ }
+ return (show,a,b,desktop,players=[],t=0)=>{
+  const active=hot||ice?a.w>0||b.w>0:!!show;
+  mesh.visible=active;
+  if(!active){last='';return}
+  const key=hot||ice?[a.x,Math.floor(a.z*30),b.x,Math.floor(b.z*30)].join('/'):show.cycle+'/'+Math.floor(show.sec*(desktop?30:22));
+  if(last===key&&!ice)return;
+  last=key;k=0;
+  if(ice||hot){impact(a);impact(b)}else stream(show);
+  tracks(players,a,b,t);
+  geom.setDrawRange(0,k/4*6);pos.needsUpdate=rgb.needsUpdate=true;
+ };
+}
+
+// La malla cede hacia atrás en el punto de impacto, sin mover los postes.
+// Las hebras comparten el lote de la red superior de cada arco.
+function weaveGoal(nets,sign,HX,GW){
+ const n=22,h=7;
+ const point=(i,j)=>{
+  const v=j/h,w=i/n;
+  return [sign*(HX+2.5+.31*Math.sin(w*Math.PI)*Math.sin(v*Math.PI)),.09+v*3.39,(w*2-1)*GW];
+ };
+ function cord(p,q,vertical){
+  const r=vertical?.022:.031,tint=vertical?0xe3eeff:0xb2d2ef;
+  const lift=(a,d)=>[a[0]+r*d,a[1]+(vertical?0:r*d),a[2]];
+  nets.quad(lift(p,-1),lift(p,1),lift(q,1),lift(q,-1),tint);
+ }
+ for(let j=0;j<h;j++)for(let i=0;i<n;i++){
+  if(i)cord(point(i,j),point(i,j+1),true);
+  cord(point(i,j),point(i+1,j),false);
+ }
+}
+function netResponse(T,mesh,HX,GW){
+ const attr=mesh.geometry.attributes.position,base=attr.array.slice();
+ attr.setUsage(T.DynamicDrawUsage);
+ let previous=false;
+ return function(goal){
+  const active=goal&&goal.elapsed<1.05;
+  if(!active&&!previous)return;
+  previous=!!active;
+  attr.array.set(base);
+  if(active){
+   const side=goal.netSide,z=goal.netZ,age=goal.elapsed;
+   for(let i=0;i<base.length;i+=3){
+    const x=base[i]*side-HX,y=base[i+1],l=base[i+2];
+    if(x<=0)continue;
+    const d=Math.hypot(l-z,(y-goal.netY)*.65);
+    const t=age-d*.027;
+    if(t<=0)continue;
+    const edge=Math.min(1,Math.max(0,GW-Math.abs(l)));
+    const blend=edge*Math.min(1,x/2.5)*Math.min(1,y*1.33);
+    const k=Math.sin(20*t)*Math.exp(-5.5*t-d*.31)*blend;
+    attr.array[i]+=side*1.64*k;
+    attr.array[i+1]+=.29*k;
+   }
+  }
+  attr.needsUpdate=true;
+ };
+}
+
 function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
  const root=new T.Group();cityG.add(root);
  root.name='Arena · '+mode;
@@ -1210,6 +1446,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
    for(let j=1;j<5;j++)nets.block(line+sign*j*.5,1.74,end,.052,3.48,0,pearl);
    for(let j=1;j<7;j++)nets.block(mid,j*.5,end,2.5,.05,0,pearl);
   }
+  weaveGoal(nets,sign,HX,GW);
   block(back,3.48,0,.27,.32,GW*2+.32,dark,band);
   block(line,3.60,0,.44,.39,GW*2+.36,dark,dark);
   block(line,3.80,0,.25,.05,GW*2+.21,pearl,pearl);
@@ -1218,9 +1455,11 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   for(let j=1;j<5;j++)nets.block(line+sign*j*.5,3.48,0,.06,0,GW*2,pearl);
   for(let j=-10;j<=10;j++)nets.block(mid,3.48,j*.5,2.50,0,.064,pearl);
  }
- const walls=stone.finish();shade.finish().renderOrder=-2;nets.finish().renderOrder=1;
+ const walls=stone.finish();shade.finish().renderOrder=-2;
+ const web=nets.finish();web.renderOrder=1;
+ const netTick=netResponse(T,web,HX,GW);
 
- const uniforms={uSun:{value:1},uClock:{value:0},uShow:{value:0},uBeat:{value:0},uStage:{value:hot?1:ice?2:0}};
+ const uniforms={uElapsed:{value:0},uSun:{value:1},uClock:{value:0},uShow:{value:0},uBeat:{value:0},uStage:{value:hot?1:ice?2:0}};
  lightSet(gate,4,uniforms);lightSet(walls,2,uniforms);lightSet(plantMesh,3,uniforms);
  const animateAir=atmosphere(T,root,mode,leaves,SCENIC_TEXTURES,random);
  const act=festival(T,root,mode,random);
@@ -1242,7 +1481,8 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   }
   pos.needsUpdate=true;
  }
- function tick(dt,t,weather,cheer=0,desktop=true,show=null){
+ function tick(dt,t,weather,cheer=0,desktop=true,show=null,elapsed=0){
+  uniforms.uElapsed.value=elapsed;
   act(show);
   // Match the field when a storm passes, without tinting the players.
   const light=weather ? 1-.32*weather.cloud-.24*weather.dark : 1;
@@ -1287,7 +1527,7 @@ function build({THREE:T,cityG,mode,pitchMat,HX,HZ,GW,DUGX,SCENIC_TEXTURES}){
   const b=Math.min(1,Math.max(0,(opening-.19)/.63));
   return .33+.67*b*b*(3-2*b);
  }
- return {orient,tick,leafLight,visit:wildlife(T,root,mode),ground:terrainGrid(T,true,mode)};
+ return {orient,tick,leafLight,netTick,effects:fieldEffects(T,root,mode),visit:wildlife(T,root,mode),ground:terrainGrid(T,true,mode)};
 
 }
 global.PixelArena={build,cards,themes,matchView,solar,sunshine,shadowInk,matchEvent,calderaSeats,calderaBench,entranceLift};
