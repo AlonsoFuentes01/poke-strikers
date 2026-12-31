@@ -8079,9 +8079,9 @@ const Desk=(()=>{
   const next=d.cleared===12?'Revanchas':d.rival;
   return cover('walk',d.coast?'psHarbor':'psTown','Campaña',d.coast?'Puerto<br>Celeste':'Pueblo<br>Paleta',d.cleared+' de 12 partidos de ruta ganados','Explorar',portrait(d.actor??8))+
    tile(d.cleared===12?'replays':'fixture','psNext',next,d.cleared===12?'Volver a competir':'Próximo partido · '+d.place,portrait(d.opponent))+
-   tile('team','psTeam','Plantilla',d.points?d.points+' puntos por repartir':d.size+' Pokémon',kits)+
+   tile('team','psTeam','Plantilla',d.points===1?'1 punto por repartir':d.points?d.points+' puntos por repartir':d.size+' Pokémon',kits)+
    tile('map','psMap','Ruta',d.medals+' de 2 medallas',icon('route'))+
-   tile('eggs','psEgg','Incubadora',d.ripe?d.ripe+' para abrir':d.eggs+' huevos',icon('egg'))+
+   tile('eggs','psEgg','Incubadora',d.ripe?d.ripe+' para abrir':d.eggs===1?'1 huevo':d.eggs+' huevos',icon('egg'))+
    '<div class="psLinks">'+press('dex','psMini',icon('album')+'Colección')+press('replays','psMini',icon('replay')+'Revanchas')+press('profile','psMini',icon('shield')+'Editar club')+'</div>';
  }
  function awards(d){
