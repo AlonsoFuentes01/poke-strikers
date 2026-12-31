@@ -1456,74 +1456,131 @@ body.netHost .wzShelf,body.netGuest .wzShelf{display:none}
  #cfgBox section[data-title="Sonido"] .crow{margin:0;min-width:0}
  #cfgBox section[data-title="Sonido"] input[type=range]{height:25px;width:100%;margin:4px 0}
 }
-/* Mundo de campaña */
-#league .tw{position:absolute;inset:0;top:0;left:0;width:100%;height:100%;overflow:hidden;isolation:isolate;--edge:clamp(10px,2.2vh,25px);--left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));touch-action:none;user-select:none;background:#0d263d;font:900 clamp(14px,1.85vh,18px)/1.23 var(--ui)}
+/* Exploración • señales del pueblo y cuaderno de viaje */
+#league .tw{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;isolation:isolate;--edge:clamp(10px,2.6vh,26px);--left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));--ink:#2d2330;--wood:#773e30;--deep:#13434a;--light:#247469;--gold:#ffce5b;--paper:#fff1c5;touch-action:none;user-select:none;background:#0d263d;font:900 clamp(15px,1.95vh,19px)/1.22 var(--ui)}
+#league .twSea{--deep:#183960;--light:#216f99;--wood:#73413d}
 #league .twMap{display:block;position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair;touch-action:none;z-index:0}
 #league .tw [hidden]{display:none!important}
-#league .tw .twHead{position:absolute;left:var(--left);right:var(--right);top:max(var(--edge),env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:2}
+#league .tw .twHead{position:absolute;left:var(--left);right:var(--right);top:max(var(--edge),env(safe-area-inset-top));display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;z-index:2}
 .tw .twHead button,.twTools{pointer-events:auto}
-#league .tw button,.twWhere,.twHint,.twHelp{background:linear-gradient(#17374fee,#091e37f5);box-shadow:0 3px 0 #031525bf,0 5px 16px #0013294d;border:2px solid #bdd6e3;border-radius:9px;color:#fff5d5;padding:10px 17px;text-shadow:0 2px #102032;cursor:pointer;font:inherit}
-#league .tw button:hover:enabled{border-color:#8df9da;background:#183b51;color:#9dffdc}
+.twGlyph{width:1.72em;height:1.72em;flex:none;filter:drop-shadow(0 2px var(--ink))}
+#league .tw button,.twWhere,.twHint{display:flex;gap:.55em;justify-content:center;align-items:center;border-radius:6px;border:2px solid var(--ink);background:linear-gradient(var(--light) 50%,var(--deep) 50%);box-shadow:inset 0 0 0 2px #ffe9ac,inset 0 -5px #162537,0 3px var(--ink),0 5px 0 1px #41263d55;color:#fffad6;padding:.64em .87em;cursor:pointer;font:inherit;text-shadow:0 2px var(--ink)}
+#league .tw button:enabled:hover,#league .tw button:focus-visible{filter:brightness(1.14);color:#fff9bf;outline:2px solid #fff5a4;outline-offset:1px}
 #league .tw button:active{transform:translateY(2px)}
-#league .twWhere{border-color:#a6e3d5;border-left:6px solid #5df6bd;cursor:default;padding:9px 18px}
-#league .twHead b,.twGoal b{display:block;font:900 1.08em/1.22 var(--display)}
-#league .twHead small{font-size:.72em;letter-spacing:.1em;margin-bottom:2px}
-#league .tw .twGoal{display:flex;align-items:center;gap:12px;text-align:left;color:#fff3c9;border-color:#ffdd82;padding:9px 16px}
-#league .twGoal small,#league .twGoal span{color:#ffdc85}
-#league .twGoal span{font-size:1.4em;filter:drop-shadow(0 0 5px #ec9d46)}
-.twTools{display:flex;gap:10px}
-#league .twTools em{margin-left:5px;text-shadow:none}
-#league .twInteract{display:flex;gap:9px;align-items:center;position:absolute;bottom:max(2vh,env(safe-area-inset-bottom),12px);right:var(--right);min-height:49px}
-#league .twInteract.inReach,#league .tw .lgGold{color:#392826;background:linear-gradient(#ffeaa2,#ffbc44);border:2px solid #fff2b8;box-shadow:0 4px #a35c29;text-shadow:none}
-#league .twInteract em{background:#aeeedb;text-shadow:none}
-#league .twInteract.inReach em{background:#412d27;color:#ffdf80}
-.twHelp,.twHint{position:absolute;pointer-events:none;cursor:default;font-size:.85em;left:var(--left);bottom:var(--edge);border-width:1px}
-.twHint{bottom:19%;left:50%;transform:translateX(-50%);width:max-content;max-width:70%;text-align:center}
-.twStick{display:none;position:absolute;bottom:max(3.5vh,env(safe-area-inset-bottom));left:max(4vw,env(safe-area-inset-left));width:clamp(92px,25vh,158px);height:clamp(92px,25vh,158px);background:#12244165;border:3px solid #ffffff94;border-radius:50%;align-items:center;justify-content:center;touch-action:none}
+#league .tw .twWhere{position:relative;cursor:default;justify-content:flex-start;gap:.65em;padding:.68em 1.55em .8em .8em;background:linear-gradient(115deg,var(--deep) 65%,var(--light) 65%);border-right:7px solid var(--ink)}
+#league .twWhere:after{content:"";position:absolute;right:5px;top:20%;height:60%;width:3px;background:var(--gold)}
+.twWhere>.twGlyph{height:2.42em;width:2.42em}
+#league .twWhere b,#league .twPlayer b{display:block;font:900 1.12em/1.3 var(--display);letter-spacing:.01em}
+#league .tw small{font-size:.69em;line-height:1.2;letter-spacing:.12em;color:#ffdd87;text-transform:uppercase}
+.twNotches{position:absolute;bottom:-4px;right:18px;display:flex;gap:3px}
+.twNotches i{background:#696068;border:2px solid var(--ink);width:12px;height:9px;transform:skewX(-18deg)}
+.twNotches .won{background:#90e7a3}.twNotches .due{background:var(--gold)}
+#league .tw .twGoal{margin:3px 0 0 12px;font-size:.94em;gap:.5em;background:#fff0c3;color:var(--ink);text-shadow:none;box-shadow:inset 0 -4px #e6ac68,0 2px var(--ink);min-width:78%;padding:.42em .85em .55em;text-align:left}
+#league .tw .twGoal:hover:enabled{color:var(--ink)}
+.twGoal .twGlyph{width:1.22em;height:1.22em}
+.twGoal b{margin-left:auto;font-size:1.5em;line-height:.7em;color:#a54230}
+.twTools,.twCoins{display:flex;align-items:center;gap:.62em}
+#league .tw .twTools button{background:linear-gradient(#453044 48%,#362638 48%);padding:.65em .9em .75em}
+#league .tw .twCoins{gap:4px;padding:2px 5px;background:#241929;border-radius:3px}
+#league .twCoins .twGlyph{width:1.2em;height:1.2em}
+#league .twCoins em{color:#ffdf8b;background:transparent;font:inherit;padding:0}
+#league .tw .twPlayer{position:absolute;bottom:var(--edge);left:var(--left);gap:.62em;text-align:left;padding:.38em .9em .45em .4em;--sz:3.05em;background:linear-gradient(125deg,#372437 72%,#492e3b 72%)}
+.twFace{display:grid;place-items:center;position:relative;overflow:hidden;width:var(--sz);height:var(--sz);flex:none}
+.twFace img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.twPlayer .twFace,.twPlayer .lgPic{background:#ffdc85;border-radius:3px;color:var(--ink);text-shadow:none}
+.twPlayer .twFace img{position:absolute;width:162%;height:162%;left:-31%;top:-8%}
+#league .twPlayer b{font-size:.98em;max-width:13em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#league .twPlayer .twGlyph{margin-left:.4em;width:1.4em}
+#league .twInteract{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));right:var(--right);min-height:50px}
+#league .tw .twInteract.inReach,#league .tw .lgGold{color:#402431;background:#ffd265;box-shadow:inset 0 0 0 2px #fff5ae,inset 0 -6px #dd873d,0 3px var(--ink);text-shadow:none}
+#league .twInteract em{border-radius:50%;height:1.9em;width:1.9em;display:grid;place-items:center;padding:0;background:#fff8d2;box-shadow:0 2px var(--ink);text-shadow:none}
+#league .twInteract.inReach em{background:var(--wood);color:#fff5ba}
+.twHint{position:absolute;pointer-events:none;cursor:default;font-size:.86em;bottom:var(--edge);left:50%;transform:translateX(-50%);width:max-content;max-width:45%;text-align:center}
+.twStick{display:none;position:absolute;bottom:max(3.5vh,env(safe-area-inset-bottom));left:max(4vw,env(safe-area-inset-left));width:clamp(92px,25vh,158px);height:clamp(92px,25vh,158px);background:#12244165;border:3px solid #fff7cfab;border-radius:50%;align-items:center;justify-content:center;touch-action:none}
 .twStick i{pointer-events:none;width:44%;height:44%;border-radius:50%;border:2px solid #fffeed;box-shadow:0 3px 0 #1831487d;background:#ecfffcaa}
 .twMobile .twStick{display:flex}
-.twMobile .twHelp,#league .twMobile .twInteract em{display:none}
-#league .twMobile .twInteract{bottom:max(7vh,env(safe-area-inset-bottom));min-height:56px;right:max(4vw,env(safe-area-inset-right))}
-.twShade{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;background:linear-gradient(#03172326 0%,#03172311 38%,#031527bc 100%);display:flex;align-items:flex-end;justify-content:center;padding:0 var(--right) max(4vh,env(safe-area-inset-bottom)) var(--left)}
-#league .twDialog{width:min(96%,765px);padding:20px 24px;max-height:94%;overflow:auto;gap:17px;touch-action:pan-y;animation:lgWin .24s ease-out}
-#league .twDialog h2{margin:3px 0 6px;font-size:1.48em}
-#league .twDialog button{flex:auto;min-height:43px}
-.twLine,.twRivals,.twBadges,.twDialog footer{display:flex;gap:12px;align-items:center}
+#league .twMobile .twPlayer{display:none}
+#league .twMobile .twInteract{bottom:max(7vh,env(safe-area-inset-bottom));min-height:52px;right:max(4vw,env(safe-area-inset-right))}
+.twShade{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;background:linear-gradient(#22163222 0%,#2216320a 35%,#1c142bcc 100%);display:flex;align-items:flex-end;justify-content:center;padding:0 var(--right) max(5vh,env(safe-area-inset-bottom)) var(--left)}
+#league .twDialog{display:flex;flex-direction:column;position:relative;width:min(94%,805px);padding:0 1.24em 1.26em;max-height:94%;overflow:auto;gap:1em;touch-action:pan-y;animation:lgWin .23s ease-out;background:repeating-linear-gradient(0deg,#fff2ce 0 22px,#f7e7bc 22px 23px);border:3px solid var(--ink);border-radius:9px;box-shadow:inset 0 0 0 4px #fffbdc,inset 0 0 0 6px #d89758,0 4px var(--wood),0 7px var(--ink),0 14px 24px #0d0e2859;color:var(--ink)}
+.twRibbon{display:flex;align-items:center;gap:.6em;margin:0 -1.24em;padding:.6em 1.25em .65em;background:repeating-linear-gradient(120deg,transparent 0 22px,#ffffff05 22px 35px),var(--deep);box-shadow:inset 0 2px var(--light),0 3px var(--ink),0 6px #e9af5a}
+.twRibbon .twGlyph{width:1.45em;height:1.45em}
+#league .twRibbon small{font-size:.8em;color:var(--paper)}
+#league .twDialog h2{margin:2px 0 4px;font-size:1.44em;color:#3d2933;text-shadow:0 2px white}
+#league .twDialog p{font-size:1.01em;color:#40303c;font-weight:800;line-height:1.36}
+#league .twDialog button{flex:auto;min-height:44px}
+#league .twDialog button[data-town=close]{background:var(--paper);box-shadow:inset 0 -4px #daa967,0 2px var(--ink);color:var(--ink);text-shadow:none}
+.twLine,.twRivals,.twBadges,.twDialog footer{display:flex;gap:.62em;align-items:center}
 .twDialog footer{flex-wrap:wrap}
-.twRivals{--sz:69px;flex:none;gap:0}
-.twRivals .lgPic+.lgPic{margin-left:-13px}
+.twRivals{--sz:65px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative;width:10.8em;max-width:35%;height:7.3em;align-items:end;justify-items:center;background:linear-gradient(163deg,var(--light) 55%,var(--deep) 55%);border:2px solid var(--ink);border-radius:5px}
+.twRivals .twFace{position:absolute;top:2px;left:50%;transform:translateX(-50%);--sz:5.45em;color:var(--paper)}
+.twRivals .lgPic{--sz:3.35em;color:var(--paper);background:#18334840}
 .twBadges{flex:none}
-#league .twDialog p{font-size:1em}
+#league .tw-look footer{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));--sz:5em}
+#league .tw-look button:not([data-town=close]){flex-direction:column;padding:.4em .15em .75em;gap:.12em;font-size:.92em}
+#league .tw-look button b{font-size:.9em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#league .tw-look button[data-town=close]{grid-column:1/-1}
+#league .tw-look button:disabled{background:var(--gold);text-shadow:none;opacity:1;color:var(--ink);box-shadow:inset 0 0 0 2px white,0 3px var(--ink)}
+#league .tw-look .lgPic{color:inherit}
+#league .tw.talking .twPlayer,#league .tw.talking .twHint,#league .tw.talking .twInteract,#league .tw.talking .twStick{visibility:hidden}
 #league .lgBar .twOpen,#league .lgBar button.twOpen:not(:first-child):not(.active){border-color:#99efce;color:#9effe4;background:#1a464d}
 @media(max-height:530px),(max-width:840px){
- #league .tw{font-size:13px;--edge:9px}
- #league .tw .twWhere,#league .tw .twGoal,#league .tw button{padding:6px 10px;gap:6px}
+ #league .tw{font-size:13px;--edge:10px}
+ #league .tw .twWhere,#league .tw .twGoal,#league .tw button,#league .tw .twTools button{padding:7px 10px;gap:6px}
+ #league .tw .twWhere{padding-right:16px}
  #league .tw .twHead small{font-size:9px}
- #league .twHead b{font-size:13px}
- #league .tw .twTools button{min-height:39px}
- #league .tw .twDialog{width:94%;max-width:680px;gap:9px;padding:12px 16px}
+ #league .twWhere b{font-size:13px}
+ #league .tw .twTools button{min-height:40px}
+ #league .tw .twDialog{width:96%;max-width:690px;gap:10px;padding:0 15px 14px}
  #league .tw .twDialog h2{font-size:18px}
  #league .tw .twDialog footer{gap:7px}
- #league .tw .twDialog button{min-height:38px}
+ #league .tw .twDialog button{min-height:37px}
  .twRivals{--sz:54px}
- .twHelp{font-size:11px;padding:6px 10px}
  .twTools{gap:6px}
- .twHint{bottom:5%;max-width:50%}
+ .twHint{bottom:5%;max-width:43%}
  #league .lgBar button.twOpen{padding:5px 7px}
+ .twNotches i{width:9px;height:7px}
+ #league .tw-look footer{--sz:4.7em}
 }
 @media(max-width:660px){
- #league .tw .twWhere{display:none}
- #league .tw .twGoal{margin-right:auto}
- .twHelp{display:none}
+ #league .tw .twTools button{font-size:12px;padding:7px}
+ .twHint{bottom:23%}
+ #league .tw-look footer{grid-template-columns:repeat(4,1fr);--sz:3em}
+ #league .tw-look button[data-town=close]{grid-column:auto}
+ .twRivals .lgPic{--sz:2.7em}
 }
 @media(max-width:450px){
- #league .tw .twGoal span,.twRivals{display:none}
+ .twWhere>.twGlyph,.twRivals,#league .tw .twCoins{display:none}
  #league .tw .twHead{gap:2px}
- #league .tw .twTools button{padding:5px 7px}
- .twHint{bottom:22%}
+ #league .tw .twTools button{padding:5px}
+ #league .tw .twWhere{padding-right:12px}
+ .twHint{bottom:24%}
 }
-#league .tw.talking .twHelp,#league .tw.talking .twHint,#league .tw.talking .twInteract,#league .tw.talking .twStick{visibility:hidden}
-#league .twHead button span+div{margin-left:4px}
+#league .twDialog{overflow-x:hidden}
+#league .twDialog>*{flex-shrink:0}
+#league .twDialog .twLine{min-width:0}
+#league .twDialog .twLine>div:last-child{min-width:0;overflow-wrap:anywhere}
+#league .tw-places footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}
+#league .tw .tw-places button{padding:.6em .15em}
+#league .tw .twDialog button:disabled:not([data-town^=wear-]){background:#65595c;color:#fff4d4}
+@media(max-height:530px),(max-width:840px){
+ #league .twRibbon{margin:0 -15px;padding:.47em 15px}
+ #league .tw-look footer{--sz:clamp(43px,7vw,62px)}
+ #league .tw .tw-places button{padding:.3em .16em}
+ #league .tw .tw-places p{font-size:.94em}
+}
+@media(max-width:660px){
+ #league .tw-look footer{--sz:3em}
+}
+@supports not (aspect-ratio:1/1){
+ .twRibbon,.twLine,.twTools,.twDialog footer,.twWhere,.twPlayer,.twGoal,.twInteract,.twTools button{gap:0}
+ .twLine>*+*,.twTools>*+*,.twPlayer>*+*,.twGoal>*+*,.twWhere>*+*,.twRibbon small,.twTools button svg,.twInteract span{margin-left:6px}
+ .twDialog footer button{margin:4px 3px}
+ .tw-places footer button,.tw-look footer button{margin:0}
+ .twDialog>*+*{margin-top:12px}
+ .twTools button>.twGlyph{margin:0 6px 0 0}
+ .twCoins{margin-left:7px}
+}
 </style></head><body>
 </div>
 <div id="vig"></div><div id="flash"></div><canvas id="mini" width="176" height="106"></canvas><div id="envChip"></div><div id="netChip"></div>
@@ -6450,29 +6507,30 @@ function townPlan(zone,cleared){
    rect(1149,521,1175,555),rect(701,689,813,788)
   ],
   block:[[936,359,971,333,1134,319,1164,295,1205,302,1223,349,1202,377,1229,430,1229,534,1181,534,1181,506,1142,507,1142,536,1011,536,1006,487,979,483,977,423,936,393],[586,411,631,385,687,404,692,445,673,482,661,492,683,498,712,481,807,481,842,510,854,478,827,454,828,406,871,384,921,402,925,442,894,490,918,497,918,538,843,538,820,561,795,571,727,571,687,552,676,534,600,530,600,482,618,475,589,451]],
-  duels:[[231,268],[558,789],[1142,559],[1262,478],[580,557],[776,337]],
-  sites:{clinic:[350,528],shop:[307,794],eggs:[1288,271],gate:[157,177],home:[405,269],bench:[759,594]},
+  duels:[[231,268],[574,805],[1090,565],[1262,478],[580,557],[776,337]],
+  sites:{clinic:[350,528],shop:[307,794],eggs:[1288,271],gate:[157,177],home:[405,269],fountain:[758,582]},
   caches:[[310,215],[1164,527],[757,951]],
   water:[[0,869,647,138],[873,887,630,120],[1340,630,188,244],[1462,238,64,119],[731,484,61,16]]
  }:{
-  name:'Pueblo Paleta',file:'bosque',start:[701,525],entry:[1414,313],
+  name:'Pueblo Paleta',file:'bosque',start:[718,532],entry:[1414,313],
   land:[
    rect(106,74,133,317),rect(86,298,113,866),rect(109,293,1431,324),
    rect(344,270,378,315),rect(748,269,785,306),rect(1159,270,1189,311),
    rect(702,301,808,466),rect(616,415,890,581),rect(93,498,1324,534),rect(345,489,465,520),
    rect(1118,490,1216,518),rect(729,573,769,898),rect(589,665,923,830),
    [90,838,112,835,127,862,134,871,1398,889,1427,862,1429,626,1412,599,1330,595,1314,580,1309,492,1322,457,1405,454,1423,437,1425,324,1404,297,1429,248,1464,219,1486,205,1490,218,1439,265,1429,290,1448,320,1446,465,1427,480,1360,484,1337,491,1335,556,1368,574,1429,579,1455,613,1455,875,1420,909,159,911,95,875],
-   rect(138,888,1424,912),rect(283,766,307,893),rect(436,766,450,897),
+   rect(138,888,1424,912),rect(274,762,309,893),rect(430,764,453,897),
    rect(139,891,171,982),rect(742,892,780,990),rect(1387,897,1411,988),
    [1089,735,1140,702,1178,698,1243,685,1302,691,1302,738,1387,742,1429,748,1444,848,1404,878,1346,878,1290,854,1257,835,1194,871,1120,868,1079,773],
    rect(1300,480,1336,503),rect(1412,302,1443,333)
   ],
   block:[rect(1111,519,1221,548),rect(574,705,626,800),rect(883,706,956,800),rect(1045,698,1141,778),rect(1319,769,1418,866),rect(1250,791,1340,855),rect(1140,841,1180,873)],
   duels:[[815,479],[260,304],[1253,762],[118,204],[926,896],[767,282]],
-  sites:{clinic:[360,280],shop:[403,501],eggs:[1173,279],gate:[1460,233],home:[296,779],bench:[444,780]},
+  sites:{clinic:[360,280],shop:[403,501],eggs:[1173,279],gate:[1460,233],home:[284,772],plaza:[646,453],pitch:[756,753]},
   caches:[[115,83],[1399,965],[1187,739]],
   water:[[1080,580,36,28],[973,767,23,84],[1140,445,46,16],[1213,416,47,19],[1329,350,38,22],[1340,208,23,59]]
  };
+ if(!zone)map.block.push(rect(632,443,661,461));
  const stages=map.duels.map(([x,y],i)=>({x,y,k:'rival',id:i+zone*6}));
  // Los desafíos de Nico anteriores quedan como banderines de revancha.
  stages.forEach(o=>{
@@ -6777,16 +6835,36 @@ const Town=(()=>{
   return s.walk;
  }
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const legend={clinic:'Centro',eggs:'Guardería',shop:'Tienda',home:'Casa del club',bench:'Plaza',gate:'Paso Lunar',find:'Investigar'};
+ const legend={clinic:'Centro',eggs:'Guardería',shop:'Tienda',home:'Casa del club',plaza:'Plaza',pitch:'Cancha',fountain:'Fuente',gate:'Paso Lunar',find:'Investigar'};
+ const stamps={
+  map:'<path fill="#f5c46e" d="M1 4h3V3h3V2h2v1h4v1h3V3h3V2h3v17h-3v1h-3v1h-3v-1H9v-1H6v1H3v1H1z"/><path fill="#fff6ba" d="M2 5h4V4h2v13H5v1H2zm13 1h3V5h3v12h-3v1h-3z"/><path fill="#50b49b" d="M2 8h2V6h3v4H5v2H2zm7 5h4v1h4v4h-4v-1H9zm10-8h2v5h-4V7h2z"/><path fill="#d24735" d="M10 4h5v1h1v4h-2v2h-1v2h-1v-2h-1V9H9V5h1z"/><path fill="white" d="M11 6h3v2h-3z"/>',
+  bag:'<path fill="#ffce61" d="M8 2h8v5h-2V4h-4v3H8zm-7 9h22v9H1z"/><path fill="#843929" d="M4 7h2V5h12v2h2v15H4z"/><path fill="#e26936" d="M5 8h14v12H5z"/><path fill="#ffab40" d="M6 7h12v5H6zm1 8h10v4H7z"/><path fill="#fff1a9" d="M6 7h11v1H6zm4 4h4v3h-4zM7 16h9v1H7z"/>',
+  flag:'<path fill="#ffe79c" d="M4 2h3v20H4zm-2 18h8v2H2z"/><path fill="#f36a43" d="M7 3h8v1h7v11h-7v-1H7z"/><path fill="#fff6c6" d="M7 7h8v1h7v3h-7v-1H7z"/>',
+  tree:'<path fill="#ed9c42" d="M10 13h4v10h-4z"/><path fill="#268868" d="M10 1h4v2h3v3h3v5h2v6h-3v2H5v-2H2v-6h2V6h3V3h3z"/><path fill="#93db57" d="M9 3h6v3h3v5h-4v3H7v2H4v-5h2V7h3z"/><path fill="#fbf597" d="M8 7h4v2H8v3H6V9h2z"/>',
+  wave:'<path fill="#56ddef" d="M1 18h3v-3h3V9h2V6h3V4h7v2h3v5h-3V9h-4v4h2v3h6v5H1z"/><path fill="#fffbd5" d="M2 15h3v-4h2V7h3V4h3V3h6v2h3v4h-2V7h-6v2h-4v4H8v2H5v2H2zm12-3h2v2h4v2h-5z"/><path fill="#2587c3" d="M8 19h3v-3h2v2h4v2h6v2H4v-2h4z"/>',
+  star:'<path fill="#ffb32b" d="M10 2h4v4h2v2h7v3h-2v2h-3v5h1v4h-3v-2h-3v-1h-2v1H8v2H5v-4h1v-5H3v-2H1V8h7V6h2z"/><path fill="#fff1a1" d="M11 5h2v5h6v1h-4v2h-5v3H8v-4H5v-2h6z"/>',
+  cap:'<path fill="#fc714a" d="M5 6h3V4h9v2h3v3h1v8H3v-7h2z"/><path fill="#fff1c8" d="M7 6h7v2h2v6H5V9h2z"/><path fill="#e34832" d="M9 8h3v4H9zM1 15h15v2h5v2H1z"/>'
+ };
+ const stampIcon=kind=>'<svg aria-hidden="true" class="twGlyph" viewBox="0 0 24 24" shape-rendering="crispEdges">'+stamps[kind]+'</svg>';
+
  const trainers=['Falkner','Whitney','Bugsy','Erika','Falkner','Brock','Jasmine','Drake','Whitney','Wattson','Falkner','Misty'];
- const actor=name=>imageAt(trainerURL(name));
+ const actor=name=>{
+  const url=trainerURL(name);
+  if(!images.has(url)){
+   const a=new Image();
+   a.crossOrigin='anonymous';
+   a.onerror=()=>{a.onerror=null;a.removeAttribute('crossorigin');a.src=url};
+   a.src=url;images.set(url,a);
+  }
+  return images.get(url);
+ };
  const readyImage=img=>img&&img.complete&&img.naturalWidth>0;
  function mount(){
   const mem=memory(),zone=mem.zone===1&&s.cleared>=6?1:0;
   mem.zone=zone;
   const area=townPlan(zone,s.cleared),nav=makeTownPaths(area),src=area.file;
   const savedPos=mem.where[zone],pos=savedPos&&nav.open(savedPos.x,savedPos.y)?savedPos:nav.snap(...area.start);
-  const hero={x:pos.x,y:pos.y,face:1,step:0};
+  const hero={x:pos.x,y:pos.y,face:1,step:0,dir:0};
   const mate=s.roster[s.line[0]],buddy={x:hero.x,y:hero.y,dir:0};
   const trail=[{x:hero.x,y:hero.y}];
   // No poner al compañero dentro de una pared al volver de una partida.
@@ -6801,26 +6879,42 @@ const Town=(()=>{
   const title=o=>o.k==='rival'?M.stages[o.id].rival:o.k==='gate'?(zone?'Pueblo Paleta':'Puerto Celeste'):legend[o.k];
   const objective=next();
   const backdrop=imageAt('./assets/arena/pueblo-'+src+'.webp');
-  const badgeImg=imageAt(badgeURL(s.color,s.crest)),coach=actor('Blue');
-  const friendSheet=crowdAnimFor(mate.id),friendIcon=imageAt(spr(mate.id));
+  const badgeImg=imageAt(badgeURL(s.color,s.crest));
+  const models=['Red','Blue','Flannery','Candice','Cynthia','Morty'];
+  const avatar=models.includes(mem.avatar)?mem.avatar:models[0],coach=actor(avatar);
+  const lead=mem.lead===true,secondary=s.roster[s.line[1]];
+  const partnerData=p=>({p,sheet:crowdAnimFor(p.id),icon:imageAt(spr(p.id))});
+  const first=partnerData(mate);let second=lead?partnerData(secondary):null;
+  const progress=Math.min(6,Math.max(0,s.cleared-zone*6));
+  const portrait=n=>'<span class="twFace"><img alt="'+n+'" src="'+trainerURL(n)+'"></span>';
+
   for(const o of points)if(o.k==='rival'&&!o.flag)o.art=actor(trainers[o.id]);
-  root.innerHTML=`<section class="tw" aria-label="Explorar ${area.name}">
+  root.innerHTML=`<section class="tw ${zone?'twSea':''}" aria-label="Explorar ${area.name}">
    <canvas class="twMap" aria-label="Camina con WASD, las flechas o tocando el camino"></canvas>
-   <header class="twHead"><div class="twWhere"><small>${zone?'RUTA DEL AGUA':'RUTA DE LA ROCA'}</small><b>${area.name}</b></div>
-   <button type="button" data-town="guide" class="twGoal"><span>◆</span><div><small>${s.cleared<12?'SIGUIENTE DESTINO':'DOS MEDALLAS'}</small><b>${title(objective)} ›</b></div></button>
-   <div class="twTools">${btn('map','Ruta')}<button type="button" data-town="bag">Mochila <em>${coins()}</em></button></div></header>
-   <div class="twHelp">WASD o flechas · E para hablar · Clic para caminar</div>
+   <header class="twHead">
+    <div class="twSign">
+     <div class="twWhere">${stampIcon(zone?'wave':'tree')}<div><small>${zone?'RUTA DEL AGUA':'RUTA DE LA ROCA'}</small><b>${area.name}</b></div>
+      <div class="twNotches" aria-label="${progress} de 6 partidos ganados">${Array.from({length:6},(_,i)=>'<i class="'+(i<progress?'won':i===progress?'due':'')+'"></i>').join('')}</div>
+     </div>
+     <button type="button" data-town="guide" class="twGoal" aria-label="Caminar hasta ${title(objective)}">${stampIcon('flag')}<span>Ir a ${title(objective)}</span><b>›</b></button>
+    </div>
+    <div class="twTools">${btn('map',stampIcon('map')+'Ruta')}<button type="button" data-town="bag">${stampIcon('bag')}Mochila <span class="twCoins">${stampIcon('star')}<em>${coins()}</em></span></button></div>
+   </header>
+   <button type="button" class="twPlayer" data-town="look" aria-label="Cambiar personaje">
+    ${lead?pic(mate.id,mate.shiny):portrait(avatar)}<div><small>PERSONAJE</small><b>${lead?shinyName(mate):s.coach}</b></div>${stampIcon('cap')}
+   </button>
    <div class="twStick" aria-hidden="true"><i></i></div>
-   <button class="twInteract" type="button" data-town="use"><em>E</em> <span>Hablar</span></button>
+   <button class="twInteract" type="button" data-town="use"><em>${touchLabel()}</em> <span>Destinos</span></button>
    <div class="twHint" role="status" hidden></div>
    <div class="twShade" hidden></div></section>`;
+  function touchLabel(){return navigator.maxTouchPoints>0?'A':'E'}
   const box=root.querySelector('.tw'),canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');
   const shade=box.querySelector('.twShade'),stick=box.querySelector('.twStick'),nub=stick.firstElementChild;
   const interact=box.querySelector('.twInteract'),notice=box.querySelector('.twHint');
   let req=0,last=0,near=null,aim=null,route=[],held=new Set(),joyId=null,jx=0,jy=0,dirty=false;
   let width=0,height=0,scale=1,ox=0,oy=0,ratio=1,stamp=0,stepTime=0,walked=0,nearestLabel='',spot=null;
   const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-  box.classList.toggle('twMobile',touch);
+  box.classList.toggle('twMobile',touch);interact.firstElementChild.textContent=touch?'A':'E';
   function remember(){
    if(!dirty)return;
    mem.where[zone]={x:Math.round(hero.x*10)/10,y:Math.round(hero.y*10)/10};
@@ -6834,28 +6928,38 @@ const Town=(()=>{
   }
   function closeDialog(){
    box.classList.remove('talking');shade.hidden=true;shade.innerHTML='';reset();
-   box.querySelector('.twHead').inert=false;interact.inert=false;root.focus({preventScroll:true});
+   box.querySelector('.twHead').inert=false;interact.inert=box.querySelector(".twPlayer").inert=false;root.focus({preventScroll:true});
   }
-  function dialog(eyebrow,name,line,actions,visual=''){
+  function dialog(eyebrow,name,line,actions,visual='',type=''){
    reset();remember();box.classList.add('talking');shade.hidden=false;
-   box.querySelector('.twHead').inert=true;interact.inert=true;
-   shade.innerHTML=`<section class="twDialog lgPanel" role="dialog" aria-modal="true" aria-label="${name}">
-    <div class="twLine">${visual}<div><small>${eyebrow}</small><h2>${name}</h2><p>${line}</p></div></div>
-    <footer>${actions.map(([a,label,disabled],i)=>`<button data-town="${a}" class="${!i&&!disabled?'lgGold':''}" type="button" ${disabled?'disabled':''}>${label}</button>`).join('')}
+   box.querySelector('.twHead').inert=true;interact.inert=box.querySelector(".twPlayer").inert=true;
+   const mode=type||(eyebrow.startsWith('MOCHILA')?'bag':eyebrow==='VIAJE A PIE'?'places':'local');
+   const icon=mode==='bag'?'bag':mode==='places'?'map':mode==='look'?'cap':mode==='rival'?'flag':eyebrow.includes('CANJE')||eyebrow.includes('MERCADO')||eyebrow.includes('OBJETO')?'star':zone?'wave':'tree';
+   shade.innerHTML=`<section class="twDialog tw-${mode}" role="dialog" aria-modal="true" aria-label="${name}">
+    <div class="twRibbon">${stampIcon(icon)}<small>${eyebrow}</small></div>
+    <div class="twLine">${visual}<div><h2>${name}</h2><p>${line}</p></div></div>
+    <footer>${actions.map(([a,label,disabled],i)=>`<button data-town="${a}" class="${!i&&!disabled&&mode!=='look'?'lgGold':''}" type="button" ${disabled?'disabled':''}>${label}</button>`).join('')}
      <button type="button" data-town="close">Volver</button></footer></section>`;
    shade.querySelector('button:enabled')?.focus({preventScroll:true});sfx('pick',.5);
   }
+  function looks(){
+   dialog('VESTUARIO · '+area.name,'Tu personaje',
+    'Elige entrenador o guía a tu equipo con '+shinyName(mate)+'. Tu alineación se mantiene.',
+    [...models.map(n=>['wear-'+n,portrait(n)+'<b>'+n+'</b>',!lead&&n===avatar]),
+     ['wear-captain',pic(mate.id,mate.shiny)+'<b>'+shinyName(mate)+'</b>',lead]],'','look');
+  }
+
   function bag(){
-   dialog('MOCHILA · '+coins()+' ESTRELLAS',s.club,
-    `Te acompaña ${shinyName(mate)}. La primera posición del equipo decide quién te sigue. Tienes ${s.coachData.tickets}/5 fichas y ${ripe()} huevos listos.`,
-    [['team','Equipo'],['eggs','Huevos'],['places','Destinos'],['back','Menú']],pic(mate.id,mate.shiny));
+   dialog('MOCHILA · '+coins()+(coins()===1?' ESTRELLA':' ESTRELLAS'),s.club,
+    `${lead?shinyName(mate)+' guía al equipo.':'Te acompaña '+shinyName(mate)+'.'} Tienes ${s.coachData.tickets}/5 fichas y ${ripe()} huevos listos.`,
+    [['team','Equipo'],['eggs','Huevos'],['look','Personaje'],['places','Destinos'],['back','Menú']],pic(mate.id,mate.shiny));
   }
   function places(){
    dialog('VIAJE A PIE',area.name,'Elige un lugar para caminar hasta allí. También puedes tocar el suelo para moverte.',
-    [['guide','◆ '+title(objective)],['to-clinic','Centro'],['to-eggs','Guardería'],['to-shop','Tienda'],['to-home','Casa del club'],['to-gate',zone?'Paleta':'Puerto']]);
+    [['guide','◆ '+title(objective)],['to-clinic','Centro'],['to-eggs','Guardería'],['to-shop','Tienda'],['to-home','Casa del club'],...(zone?[['to-fountain','Fuente']]:[['to-plaza','Plaza'],['to-pitch','Cancha']]),['to-gate',zone?'Paleta':'Puerto']]);
   }
   function storeFront(){
-   dialog('MERCADO · '+coins()+' ESTRELLAS','Puesto de entrenamiento',
+   dialog('MERCADO · '+coins()+(coins()===1?' ESTRELLA':' ESTRELLAS'),'Puesto de entrenamiento',
     'Busca destellos en los caminos. Cada estrella vale una ficha de 25 EXP para usar en Equipo. Tienes '+s.coachData.tickets+' de 5 fichas.',
     [['trade',s.coachData.tickets>=5?'Fichas llenas':coins()?'Canjear 1 estrella':'Faltan estrellas',!coins()||s.coachData.tickets>=5],['team','Equipo']]);
   }
@@ -6867,7 +6971,7 @@ const Town=(()=>{
     const kind=locked?'BLOQUEADO':won?'REVANCHA':i%6===5?'GIMNASIO':'PARTIDO '+(i+1);
     dialog(kind+' · '+st.place+' · Nv. '+st.level,st.rival,tip,
      locked?[['guide','Buscar a '+title(objective)]]:[['match-'+i,won?'Revancha':'Jugar partido'],['team','Equipo']],
-     `<div class="twRivals">${st.ids.slice(0,3).map(id=>pic(id)).join('')}</div>`);
+     `<div class="twRivals">${portrait(trainers[i])}${st.ids.slice(0,3).map(id=>pic(id)).join('')}</div>`,'rival');
    }else if(o.k==='find'){
     if(mem.found&(1<<o.id))return;
     mem.found|=1<<o.id;dirty=true;remember();near=null;
@@ -6882,7 +6986,13 @@ const Town=(()=>{
    }else if(o.k==='home'){
     dialog('CASA DEL CLUB',s.club,`${s.coach} · ${honors()}<br>${s.wins} victorias en ${s.games} partidos. ${s.cleared>=12?'Medallas Roca y Cascada.':s.cleared>=6?'Medalla Roca.':'Tu primera medalla te espera en el gimnasio.'}`,
      [['awards','Logros'],['profile','Editar club'],['dex','Colección']],`<div class="twBadges">${s.cleared>=6?badge:token(s.color,s.crest)}${s.cleared>=12?waterBadge:''}</div>`);
-   }else dialog(zone?'FUENTE DE LOS DESEOS':'VECINOS DE PALETA','Dato de la ruta',zone?'Desde el extremo del muelle se ven destellos bajo el sol.':'Dicen que hay una estrella junto a las flores del claro, al otro lado del puente.',[['places','Destinos']]);
+   }else if(o.k==='plaza'){
+    dialog('PUEBLO PALETA','Tablón de la plaza','Al sur está la cancha. Cruza el puente de madera al este para buscar un destello entre las flores.',[['to-pitch','Ir a la cancha'],['places','Destinos']]);
+   }else if(o.k==='pitch'){
+    dialog('CANCHA DE PALETA','Fútbol de barrio',s.cleared?'Los equipos que ya enfrentaste están disponibles para una revancha.':'Nico te espera en la plaza para tu primer partido.',s.cleared?[['replays','Revanchas'],['team','Equipo']]:[['guide','Buscar a Nico'],['team','Equipo']]);
+   }else if(o.k==='fountain'){
+    dialog('PUERTO CELESTE','Fuente de los deseos','El agua refleja un destello en la punta del muelle. Sigue el camino al sur.',[['places','Destinos']]);
+   }
   }
   function walkTo(x,y,o=null){
    closeDialog();
@@ -6894,6 +7004,13 @@ const Town=(()=>{
   function action(a){
    if(a==='close'){closeDialog();return}
    if(a==='bag'){bag();return}
+   if(a==='look'){looks();return}
+   if(a.startsWith('wear-')){
+    const key=a.slice(5);
+    if(!models.includes(key)&&key!=='captain')return;
+    mem.lead=key==='captain';if(!mem.lead)mem.avatar=key;
+    dirty=true;remember();render();return
+   }
    if(a==='places'){places();return}
    if(a==='use'){if(near)talk(near);else places();return}
    if(a==='guide'||a.startsWith('to-')){
@@ -6949,9 +7066,14 @@ const Town=(()=>{
   box.onclick=e=>{const b=e.target.closest('[data-town]');if(b&&!b.disabled)action(b.dataset.town)};
   canvas.onpointerdown=e=>{
    if(e.button!==0||!shade.hidden)return;
-   if(e.pointerType==='touch')box.classList.add('twMobile');
+   if(e.pointerType==='touch'&&!box.classList.contains('twMobile')){box.classList.add('twMobile');interact.firstElementChild.textContent='A';resize()}
    const r=canvas.getBoundingClientRect(),x=ox+(e.clientX-r.left)/scale,y=oy+(e.clientY-r.top)/scale;
-   const o=available().find(p=>Math.abs(p.x-x)<Math.max(36,27/scale)&&y>=p.y-(p.k==='rival'?105:p.k==='find'?40:90)&&y<p.y+18);
+   const hit=pinBoxes.find(b=>x>=b.l&&x<=b.r&&y>=b.t&&y<=b.b);
+   const o=hit?.p||available().filter(p=>{
+    const house=['clinic','shop','eggs','home'].includes(p.k);
+    if(p.k==='pitch')return Math.abs(p.x-x)<52&&Math.abs(p.y-y)<42;
+    return Math.abs(p.x-x)<Math.max(house?58:32,23/scale)&&y>=p.y-(house?126:p.k==='rival'?88:p.k==='fountain'?127:p.k==='find'?38:52)&&y<p.y+16
+   }).sort((a,b)=>distance({x,y},a)-distance({x,y},b))[0];
    if(o&&distance(hero,o)<88)talk(o);
    else if(o)walkTo(o.x,o.y,o);
    else walkTo(x,y);
@@ -6991,19 +7113,24 @@ const Town=(()=>{
    const moved=distance(before,hero);
    if(moved>.01){
     if(Math.abs(before.x-hero.x)>.1)hero.face=hero.x<before.x?-1:1;
+    hero.dir=(Math.round(Math.atan2(before.x-hero.x,hero.y-before.y)*4/Math.PI)+8)%8;
     hero.step+=moved*.105;walked+=moved;stepTime=now;dirty=true;follow();
    }else if(dirty&&now-stepTime>400)remember();
-   near=null;let range=85;
+   near=null;let range=73;
    for(const p of available()){
     const d=distance(hero,p);if(d<range){range=d;near=p}
    }
-   if(aim&&aim.k==='rival'&&distance(hero,aim)<67&&route.length<=2&&nav.clear(hero,spot))route=[];
+   if(aim&&['rival','plaza'].includes(aim.k)&&distance(hero,aim)<60&&route.length<=2&&nav.clear(hero,spot))route=[];
    if(!route.length&&spot){
     spot=null;
     if(aim){near=aim;aim=null;talk(near);return}
    }
-   const label=near?near.k==='rival'?'Hablar · '+title(near):title(near):'Destinos';
-   if(label!==nearestLabel){nearestLabel=label;interact.lastElementChild.textContent=label;interact.classList.toggle('inReach',!!near)}
+   const label=near?near.k==='rival'?(near.flag?'Revancha':'Hablar')+' · '+title(near):title(near):'Destinos';
+   if(label!==nearestLabel){
+    nearestLabel=label;interact.lastElementChild.textContent=label;interact.classList.toggle('inReach',!!near);
+    const b=interact.getBoundingClientRect(),r=canvas.getBoundingClientRect();
+    if(reserved.length)reserved[reserved.length-1]={l:(b.left-r.left-6)/scale,r:width/scale,t:(b.top-r.top-4)/scale,b:height/scale}
+   }
    if(!notice.hidden&&now>stamp)notice.hidden=true;
   }
   function resize(){
@@ -7013,6 +7140,11 @@ const Town=(()=>{
    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
    scale=Math.max(width/1140,height/585,Math.min(width/885,height/426));
    ctx.imageSmoothingEnabled=false;
+   const r=canvas.getBoundingClientRect();
+   reserved=[...box.querySelectorAll('.twSign,.twTools,.twPlayer,.twStick,.twInteract')].filter(e=>e.offsetWidth).map(el=>{
+    const b=el.getBoundingClientRect();
+    return {l:(b.left-r.left-5)/scale,r:(b.right-r.left+5)/scale,t:(b.top-r.top-5)/scale,b:(b.bottom-r.top+7)/scale}
+   });
   }
   function ellipse(x,y,rx,ry,fill){
    ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()
@@ -7037,46 +7169,113 @@ const Town=(()=>{
    ctx.fillRect(x-2,y-7,4,14);ctx.fillRect(x-7,y-2,14,4);
    ctx.fillStyle='#fffff6';ctx.fillRect(x-2,y-2,4,4);ctx.globalAlpha=1;
   }
+  const pinBoxes=[],bounds=new WeakMap();
+  let reserved=[];
+  function board(x,y){
+   shadow(x,y,22);
+   const tile=(c,a,b,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h)};
+   tile('#47253a',-6,-40,13,41);tile('#aa542c',-4,-35,9,34);tile('#e89749',-4,-13,3,11);
+   tile('#49253a',-23,-41,46,29);tile('#af522c',-21,-38,42,24);tile('#e78f44',-20,-36,40,18);
+   tile('#502735',-26,-42,52,6);tile('#542532',-23,-46,46,6);tile('#ffac47',-21,-44,42,3);
+   tile('#fbe6a3',-16,-34,21,15);tile('#fffadb',-14,-33,17,10);tile('#975541',-12,-31,11,2);tile('#c18750',-12,-27,8,2);
+   tile('#743226',8,-33,8,12);tile('#ff7654',9,-32,7,10);
+  }
+  function drawPin(p,active,now){
+   const {x,y,k}=p,rival=k==='rival',d=distance(hero,p);
+   if(!active&&!rival&&d>424)return;
+   const bob=active?Math.round(Math.sin(now*.005)*2):0;
+   const bottom=Math.round(y-(rival?p.flag?49:79:k==='plaza'?51:k==='pitch'?16:k==='fountain'?98:k==='gate'?44:66)+bob);
+   const name=(rival&&p.id<s.cleared?'✓  ':'')+title(p);
+   const fs=Math.max(14,Math.min(21,14/scale));
+   ctx.font='900 '+fs+'px Nunito,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   const w=Math.ceil(ctx.measureText(name).width/2)*2+(active?36:20),h=Math.round(fs+12);
+   const l=Math.round(x-w/2),t=bottom-h;
+   if(l<ox+4||l+w>ox+width/scale-4||t<oy+3||bottom+9>oy+height/scale-3)return;
+   if(reserved.some(b=>l<=ox+b.r&&l+w>=ox+b.l&&t<=oy+b.b&&bottom+8>=oy+b.t))return;
+   if(pinBoxes.some(b=>l<=b.r+3&&l+w>=b.l-3&&t<=b.b+3&&bottom>b.t-3))return;
+   if(Math.abs(x-hero.x)<w/2+23&&bottom>hero.y-81&&t<hero.y+6)return;
+   const ink='#302338',body=active?'#ffce55':rival?'#214452':'#fff3cd';
+   function plaque(left,top,width,height,c){
+    ctx.fillStyle=c;ctx.fillRect(left,top+4,width,height-8);ctx.fillRect(left+4,top,width-8,height);ctx.fillRect(left+2,top+2,width-4,height-4);
+   }
+   plaque(l-2,t-2,w+4,h+6,ink);plaque(l,t,w,h+1,body);
+   ctx.fillStyle=active?'#fff0a2':rival?'#5c8a87':'#fffdf0';ctx.fillRect(l+5,t,w-10,2);
+   ctx.fillStyle=ink;ctx.fillRect(x-6,bottom+3,12,4);ctx.fillRect(x-3,bottom+7,6,3);
+   ctx.fillStyle=body;ctx.fillRect(x-4,bottom,8,5);ctx.fillRect(x-2,bottom+5,4,2);
+   if(active){ctx.fillStyle='#b03825';ctx.fillRect(l+10,t+6,4,h-15);ctx.fillRect(l+10,t+h-7,4,4)}
+   ctx.fillStyle=rival&&!active?'#fffbde':ink;ctx.fillText(name,x+(active?6:0),t+h/2+1);
+   pinBoxes.push({l:l-3,r:l+w+3,t:t-4,b:bottom+7,p});
+  }
+  function playerMark(x,y,h){
+   const top=y-h-14;
+   ctx.fillStyle='#38203b';ctx.fillRect(x-9,top,18,6);ctx.fillRect(x-6,top+6,12,3);ctx.fillRect(x-3,top+9,6,3);
+   ctx.fillStyle=hex(M.colors[s.color]);ctx.fillRect(x-7,top+2,14,3);ctx.fillRect(x-4,top+5,8,2);
+   ctx.fillStyle='#fffbdc';ctx.fillRect(x-7,top+1,14,2);
+  }
+  function steps(x,y){
+   if(stepTime<=0)return;
+   const a=hero.dir*Math.PI/4;
+   for(let i=0;i<4;i++){
+    const phase=(walked/48+i/4)%1,side=(i%2?1:-1)*(6+phase*5);
+    const sx=Math.round(x+Math.sin(a)*phase*35+side*Math.cos(a));
+    const sy=Math.round(y-Math.cos(a)*phase*35+side*Math.sin(a)-phase*6);
+    ctx.globalAlpha=(1-phase)*.7;ctx.fillStyle='#a76a43';ctx.fillRect(sx,sy,6,3);
+    ctx.fillStyle='#fff3c5';ctx.fillRect(sx,sy-2,5,3);
+   }
+   ctx.globalAlpha=1
+  }
+  function fitted(img,x,y,h,w,flip){
+   let b=bounds.get(img);
+   if(!b){
+    b=spriteBox(img,img.naturalWidth,img.naturalHeight,1);
+    bounds.set(img,b)
+   }
+   const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;
+   const pad=bw===img.naturalWidth&&bh===img.naturalHeight;
+   const k=pad?h*1.16/bh:Math.min(h/bh,w/bw);
+   const dw=Math.round(bw*k),dh=Math.round(bh*k);
+   ctx.save();ctx.translate(x,y+(pad?5:0));ctx.scale(flip,1);
+   ctx.drawImage(img,b.x0,b.y0,bw,bh,-Math.round(dw/2),-dh,dw,dh);ctx.restore()
+  }
   function human(o,now,player){
    const x=Math.round(o.x),y=Math.round(o.y),art=player?coach:o.art;
-   const moving=player&&now-stepTime<66,hop=moving?Math.abs(Math.sin(hero.step))*4:0;
+   const moving=player&&now-stepTime<86&&walked>0;
+   const stride=moving?Math.sin(hero.step):0;
+   const hop=Math.round(Math.abs(stride)*3);
    const flip=player?hero.face:(x>hero.x?-1:1);
-   shadow(x,y);
-   if(player){
-    ctx.strokeStyle='#fff9cb';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-1,22,7,0,0,Math.PI*2);ctx.stroke()
+   if(moving)steps(x,y);
+   shadow(x,y,player?18:16);
+   if(readyImage(art)){
+    fitted(art,x+Math.round(1.6*stride),y-hop,player?76:69,player?68:63,flip)
+   }else if(!player&&readyImage(imageAt(spr(M.stages[o.id].ids[0])))){
+    fitted(imageAt(spr(M.stages[o.id].ids[0])),x,y,58,63,1)
+   }else{
+    const badge=player?badgeImg:imageAt(badgeURL(o.id%M.colors.length,o.id%3));
+    if(readyImage(badge))ctx.drawImage(badge,x-20,y-46-hop,40,44);
    }
-   ctx.save();ctx.translate(x,y-Math.round(hop));if(readyImage(art))ctx.scale(flip,1);
-   if(moving)ctx.rotate(Math.sin(hero.step)*.045);
-   if(readyImage(art))ctx.drawImage(art,-45,-85,90,90);
-   else if(!player&&readyImage(imageAt(spr(M.stages[o.id].ids[0]))))ctx.drawImage(imageAt(spr(M.stages[o.id].ids[0])),-44,-71,88,88);
-   else if(player&&readyImage(badgeImg))ctx.drawImage(badgeImg,-20,-48,40,46);
-   else{
-    ctx.fillStyle='#101f34';ctx.fillRect(-19,-55,38,48);ctx.fillStyle=player?hex(M.colors[s.color]):hex(M.stages[o.id].color);
-    ctx.fillRect(-16,-52,32,41);ctx.fillStyle='#fff';ctx.font='900 21px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(player?'★':String(o.id+1),0,-31)
-   }
-   ctx.restore();
-   if(player){
-    ctx.fillStyle='#0e2144';ctx.beginPath();ctx.moveTo(x-11,y-91-hop);ctx.lineTo(x+11,y-91-hop);ctx.lineTo(x,y-78-hop);ctx.fill();
-    ctx.fillStyle='#7affcc';ctx.beginPath();ctx.moveTo(x-7,y-89-hop);ctx.lineTo(x+7,y-89-hop);ctx.lineTo(x,y-81-hop);ctx.fill();
-   }
+   if(player)playerMark(x,y-hop,readyImage(art)?78:48)
   }
-  function partner(now){
-   const x=Math.round(buddy.x),y=Math.round(buddy.y),sheet=friendSheet;
-   shadow(x,y,16);ctx.save();
-   if(mate.shiny)ctx.filter='hue-rotate(145deg) saturate(1.3)';
+  function partner(now,pos,data,player){
+   const x=Math.round(pos.x),y=Math.round(pos.y),sheet=data.sheet;
+   const moving=now-stepTime<110&&walked>0;
+   if(player&&moving)steps(x,y);
+   shadow(x,y,player?19:15);ctx.save();
+   if(data.p.shiny)ctx.filter='hue-rotate(145deg) saturate(1.3)';
    if(sheet?.ready&&sheet.walkImage){
-    const moving=now-stepTime<100,fw=sheet.fw,fh=sheet.fh;
-    const row=sheet.walkImage.height>=8*fh?(moving?buddy.dir:0):0;
-    const f=Math.floor(moving?walked/16:now/300)%sheet.frames.length;
-    const b=sheet.box,k=Math.min(49/(b.y1-b.y0+1),56/(b.x1-b.x0+1));
+    const fw=sheet.fw,fh=sheet.fh;
+    const row=sheet.walkImage.height>=8*fh?pos.dir:0;
+    const f=Math.floor(moving?walked/14:now/320)%sheet.frames.length;
+    const b=sheet.box,k=Math.min((player?60:44)/(b.y1-b.y0+1),(player?68:52)/(b.x1-b.x0+1));
     ctx.drawImage(sheet.walkImage,f*fw,row*fh,fw,fh,Math.round(x-k*(b.x0+b.x1+1)/2),Math.round(y-k*(b.y1+1)),Math.round(fw*k),Math.round(fh*k));
-   }else if(readyImage(friendIcon))ctx.drawImage(friendIcon,x-42,y-67-Math.round(Math.abs(Math.sin(hero.step))*3),84,84);
+   }else if(readyImage(data.icon))fitted(data.icon,x,y-(moving?Math.round(Math.abs(Math.sin(hero.step))*3):0),player?57:44,player?66:55,1);
    else{
-    ellipse(x,y-20,17,17,'#172941');ctx.fillStyle='#fece64';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(M.labels[mate.id].slice(0,2),x,y-20)
+    ellipse(x,y-17,16,16,'#37283b');ellipse(x,y-17,13,13,'#fff6dc');
+    ctx.fillStyle='#e65438';ctx.beginPath();ctx.arc(x,y-17,13,Math.PI,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#37283b';ctx.fillRect(x-14,y-19,28,4);ellipse(x,y-17,6,6,'#37283b');ellipse(x,y-17,3,3,'#fff9dd')
    }
    ctx.restore();
-   if(mate.shiny)sparkle(x+16,y-41,.6+.4*Math.sin(now*.008),'#ffbd38')
+   if(player)playerMark(x,y,65);
+   if(data.p.shiny)sparkle(x+16,y-41,.6+.4*Math.sin(now*.008),'#ffbd38')
   }
   function draw(now){
    if(!width||!height)return;
@@ -7096,6 +7295,7 @@ const Town=(()=>{
     ctx.fillStyle='rgba(224,255,255,'+a*.85+')';ctx.fillRect(x1+Math.sin(phase*.34)*3,y1,12,2);
     if(i%4===0)sparkle(x1,y1,a,'#bcfcff')
    }
+   if(!zone)board(...area.sites.plaza);
    if(spot){
     ctx.strokeStyle='#0f274990';ctx.lineWidth=5;ctx.setLineDash([4,13]);
     ctx.beginPath();ctx.moveTo(hero.x,hero.y);
@@ -7104,10 +7304,15 @@ const Town=(()=>{
     ctx.strokeStyle='#fffbd2';ctx.beginPath();ctx.ellipse(spot.x,spot.y,17,7,0,0,Math.PI*2);ctx.stroke()
    }
    const npcs=available().filter(o=>o.k==='rival'&&!o.flag);
+   const captain=lead||(coach.complete&&!readyImage(coach)&&(first.sheet?.ready||readyImage(first.icon)));
+   if(captain&&!second)second=partnerData(secondary);
    for(const p of [...npcs,hero,buddy].sort((a,b)=>a.y-b.y)){
-    if(p===buddy)partner(now);else human(p,now,p===hero);
+    if(p===buddy)partner(now,buddy,captain?second:first,false);
+    else if(p===hero&&captain)partner(now,hero,first,true);
+    else human(p,now,p===hero);
    }
-   for(const p of available()){
+   pinBoxes.length=0;
+   for(const p of [objective,...available().filter(p=>p!==objective)]){
     const {x,y,k}=p,active=p===objective;
     if(k==='find'){
      sparkle(x,y-9,.66+.34*Math.sin(now*.005),'#ffb824');
@@ -7116,10 +7321,7 @@ const Town=(()=>{
     if(k==='rival'&&p.flag){
      ctx.fillStyle='#552d27';ctx.fillRect(x-2,y-42,5,42);ctx.fillStyle='#ca4139';ctx.fillRect(x+3,y-42,26,17);ctx.fillStyle='#fff7c8';ctx.fillRect(x+3,y-36,26,4)
     }
-    const name=k==='rival'?(p.id<s.cleared?'✓ ':active?'! ':'')+title(p):title(p);
-    if((distance(hero,p)<53&&k!=='rival')||(k!=='rival'&&!active&&distance(hero,p)>366))continue;
-    const yoff=k==='rival'?(p.flag?54:90):k==='bench'?51:69;
-    mark(x,y-yoff-(active?Math.sin(now*.004)*3:0),name,active);
+    drawPin(p,active,now);
    }
    // Hojas y motas sobre el camino.
    for(let i=0;i<40;i++){
@@ -7139,7 +7341,10 @@ const Town=(()=>{
   addEventListener('resize',resize);addEventListener('blur',blur);addEventListener('pagehide',blur);addEventListener('keyup',release,true);
   game={leave,onKey,back(){if(!shade.hidden){closeDialog();return}tab='map';pick=Math.min(11,s.cleared);render()}};
   resize();frame(performance.now());
-  if(touch)note('Toca un destino o usa la palanca para moverte');
+  if(!mem.intro){
+   note(touch?'Toca un destino o usa la palanca':'WASD para caminar · Mayús para correr · E para hablar');
+   mem.intro=true;
+  }
   if(noStorage)note('El progreso solo durará esta sesión');
  }
  function stop(){if(game){game.leave();game=null}}
