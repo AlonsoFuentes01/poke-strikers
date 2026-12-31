@@ -829,12 +829,8 @@ body.playing #powerBtn{background:linear-gradient(90deg,#854bde var(--pct,0%),#1
  #bars .bar,#powerHud .bar{height:11px}
  #powerHud{left:auto;right:14px;padding-right:86px}
  body.playing #powerBtn{right:24px;bottom:24px;font:900 10px Nunito,sans-serif;width:66px;height:42px;padding:2px;box-shadow:none!important}
- #keys:not(:hover):not(:focus):not(:focus-within){max-height:17px;overflow:hidden;font-size:0;padding:5px 10px}
- #keys:not(:hover):not(:focus):before{content:'?   Controles';font:800 11px Nunito,Arial,sans-serif}
  #keys{bottom:82px;left:14px}
- #keys:hover,#keys:focus{max-height:40vh;overflow:auto}
  body.playing #pokeCard{top:96px;left:auto;right:10px;width:152px;background:var(--ink)!important}
- #pokeCard:not(:hover):not(:focus) .sbBars{display:none}
  #pokeCard img{width:32px;height:32px}
  #top .chip{font-size:16px;padding-inline:22px}
  #top #score{min-width:72px}
@@ -892,33 +888,174 @@ body.l4 .portrait{height:3.3em}
  body.playing #setBtn{right:74px!important;top:32px!important}
  body.playing #powerBtn{bottom:48px;left:calc(50% - 34px)}
 }
+/* Pausa. Cada pantalla conserva su propia navegación y sus valores. */
+#cfg{z-index:260;top:0;bottom:0;left:0;right:0;background:radial-gradient(ellipse at center,#06142b63,#020819d4);backdrop-filter:blur(4px)}
+#cfg [hidden]{display:none!important}
+#cfg #cfgBox{box-sizing:border-box;width:min(540px,92vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column;padding:0;font-family:Nunito,Arial,sans-serif;
+ border:2px solid #85d9ef!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#183552fa,#0a1932fc 58%)!important}
+#cfgBox header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 22px;border-bottom:1px solid #47617f;background:linear-gradient(100deg,#254667,#152946);flex:none}
+#cfgBox h2{font:900 23px/1.2 Nunito,Arial,sans-serif;letter-spacing:.025em;margin:0;text-transform:uppercase;color:#ffdf92}
+#pauseState{color:#c5e6fe;font-size:13px;font-weight:800;text-align:right}
+#pauseHome,#pauseBody{padding:20px 22px 24px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6889a9 #0d1e36}
+#pauseHome nav,.padGuide{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+#cfg #cfgBox button{display:flex;justify-content:center;align-items:center;gap:11px;box-sizing:border-box;border:1px solid #6686a6!important;border-radius:7px!important;
+ min-height:49px;background:linear-gradient(#294969,#1a3353)!important;color:#f6fbff!important;
+ font:900 17px/1.16 Nunito,Arial,sans-serif;text-shadow:0 1px 1px #061025!important;box-shadow:inset 0 2px #ffffff12,0 3px #071327!important;padding:9px 14px}
+#cfg #cfgBox button:is(:hover,:focus-visible),#cfg #cfgBox button.listen{outline:2px solid #ffdc79;outline-offset:2px;filter:brightness(1.15)}
+#cfg #cfgBox button:active{transform:translateY(2px)}
+#cfg #pauseHome nav button{justify-content:flex-start}
+#pauseHome svg{color:#83edff;flex:none}
+#cfg #cfgBox #cfgClose{background:linear-gradient(#ffe593,#f6ae42)!important;color:#182744!important;text-shadow:none!important;border-color:#ffeda9!important;font-size:19px;min-height:56px}
+#cfgClose:before{content:'';border-left:12px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
+#cfgClose,#leaveGame,#confirmExit,#layEdit{width:100%}
+#cfg #cfgBox #leaveGame,#cfg #cfgBox #confirmExit{color:#ffc3bc!important;background:#381f34!important;border-color:#915266!important}
+#cfgBox #pauseBody p,#cfgBox #bindHint,.crow small{display:block;font:700 14px/1.4 Nunito,Arial,sans-serif;color:#c1d4e7;opacity:1;margin:7px 0}
+#cfgBox .crow{margin:0 0 17px}
+#cfgBox .crow:last-child{margin:0}
+#cfgBox .crow label{font-size:17px;color:white;align-items:center}
+#cfgBox .crow span{color:#ffe097}
+#cfgBox .crow input[type=range]{height:23px;cursor:pointer}
+#cfgBox .crow input[type=checkbox]{width:21px;height:21px;margin:0;cursor:pointer}
+#cfgBtns{justify-content:space-between;align-items:center;flex:none;margin:0;padding:13px 22px 17px;border-top:1px solid #45617f}
+#cfg #cfgBtns button{min-height:38px;font-size:15px}
+#cfg #cfgBtns #cfgReset{background:transparent!important;color:#cbe3ef!important;box-shadow:none!important}
+#cfg #cfgBox .bindBtn{min-height:32px;font-size:14px;padding:6px 10px;min-width:102px}
+#bindList{gap:9px}
+#bindList .bn{font-size:15px}
+.padGuide{margin:0;grid-template-columns:1fr;gap:7px}
+.padGuide div{display:flex;align-items:center;font-weight:800;gap:16px}
+.padGuide kbd,#keys kbd{background:#243b56;color:#a7f0ff;border:1px solid #6a94ad;border-bottom-width:2px;padding:3px 7px;border-radius:5px;font:900 14px Nunito,Arial,sans-serif}
+.padGuide kbd{text-align:center;width:84px}
+@media(max-height:560px),(max-width:560px){
+ #cfgBox header{padding:10px 14px}
+ #cfgBox h2{font-size:18px}
+ #pauseState{font-size:11px}
+ #pauseHome,#pauseBody{padding:10px 14px 14px}
+ #pauseHome nav{gap:7px 10px;margin:9px 0}
+ #cfg #cfgBox button,#cfg #cfgBox #cfgClose{min-height:34px;font-size:14px;padding:6px 10px;gap:7px}
+ #pauseHome svg{width:18px;height:18px}
+ #cfgBtns{padding:7px 14px 10px}
+ #cfg #cfgBtns button{min-height:31px;font-size:14px}
+ #cfgBox .crow{margin-bottom:9px}
+ #cfgBox .crow label{font-size:15px}
+ #cfgBox .crow input[type=range]{height:17px}
+ #cfgBox #pauseBody p,.crow small{font-size:12px;margin:3px 0}
+ #cfg #cfgBox .bindBtn{min-width:70px;font-size:12px}
+ #bindList .bn{font-size:13px}
+}
+@media(max-width:460px){#pauseHome nav{grid-template-columns:1fr}}
+/* HUD de partido */
+body.playing #pickupHUD{font-size:calc(16px * var(--hudSize,1))}
+body.playing #envChip,body.playing #netChip{font-size:calc(14px * var(--hudSize,1))}
+body.playing #netChip{top:48px}
+body.playing.netHost #pickupHUD,body.playing.netGuest #pickupHUD{top:106px}
+body.playing #pickupHUD{top:74px}
+body.playing #top .chip{font-size:calc(19px * var(--hudSize,1));min-width:126px}
+body.playing #top #score{font-size:calc(30px * var(--hudSize,1));padding:5px 20px}
+body.playing #clock{top:calc(26px + 36px * var(--hudSize,1));font-size:calc(18px * var(--hudSize,1))}
+body.playing #pokeCard{width:calc(210px * var(--hudSize,1));font-size:calc(14px * var(--hudSize,1));padding:10px 13px}
+#pokeCard b{font:900 1.23em Nunito,Arial,sans-serif;text-transform:uppercase}
+#pokeCard img{width:3.4em;height:3.4em}
+#pokeCard .sbBars span{font-size:.86em}
+#pokeCard .sbBars i{height:7px}
+#keys{max-width:none;left:50%;bottom:10px;transform:translateX(-50%);padding:6px 13px;pointer-events:none}
+#keysTxt{display:flex;align-items:center;gap:16px}
+#keysTxt span{white-space:nowrap;font-weight:800}
+#keys,#keys kbd{font-size:calc(14px * var(--hudSize,1))}
+body.hideHints #keys{display:none}
+body.laying #keys{pointer-events:auto}
+@media(min-width:901px) and (pointer:fine),(min-width:901px) and (pointer:none){
+ body.playing:not(.hideHints):not(.l4) #mini{bottom:56px}
+ body.playing:not(.hideHints) #bars,body.playing:not(.hideHints) #powerHud{bottom:56px}
+ body.playing:not(.hideHints) #powerBtn{bottom:70px}
+ #bars,#powerHud{font-size:calc(17px * var(--hudSize,1));height:calc(46px + 32px * var(--hudSize,1));width:min(34vw,400px);padding:11px 17px}
+ #bars{grid-template-columns:5em 1fr}
+ #bars .bar,#powerHud .bar{height:14px}
+ #powerHud{padding-right:100px}
+ body.playing #powerBtn{width:74px;height:50px;font-size:13px;right:27px}
+ #mini{width:calc(172px * var(--hudSize,1));height:calc(100px * var(--hudSize,1));left:calc(50% - 86px * var(--hudSize,1))}
+}
+@media(max-width:1100px){
+ body.playing #top .chip{min-width:85px;font-size:16px}
+ body.playing #pickupHUD{font-size:calc(13px * var(--hudSize,1))}
+ body.playing #pokeCard{width:165px;font-size:12px}
+ #keysTxt{gap:8px}
+ #keys,#keys kbd{font-size:12px}
+ #keys kbd{padding:2px 4px}
+ #powerHud{font-size:15px}
+}
+@media(max-width:900px) and (pointer:fine){
+ body.playing #clock{top:50px;font-size:15px}
+ #keys{bottom:100px}
+ #keys,#keys kbd{font-size:11px}
+}
+@media(pointer:coarse),(max-width:700px){
+ #keys,#pokeCard{display:none!important}
+ body.playing #envChip,body.playing #netChip{font-size:10px}
+ body.playing #netChip{top:25px}
+ body.playing #pickupHUD{font-size:calc(11px * var(--hudSize,1));top:43px}
+ body.playing.netHost #pickupHUD,body.playing.netGuest #pickupHUD{top:66px}
+ body.playing #top #score{font-size:calc(22px * var(--hudSize,1));padding:3px 11px}
+ body.playing #top .chip{font-size:calc(15px * var(--hudSize,1));min-width:76px}
+ body.playing #clock{top:calc(11px + 18px * var(--hudSize,1));font-size:12px}
+}
+body.playing.l4 #pickupHUD{font-size:11px}
+#pauseHome nav button,#cfgClose{gap:0!important}
+#pauseHome svg,#cfgClose:before{margin-right:11px}
+#cfgBox button:disabled{opacity:.55;cursor:default}
+#cfgBox input:focus-visible{outline:2px solid #83edff;outline-offset:3px}
+#cfgBox .crow input[type=range]{appearance:none;-webkit-appearance:none;background:transparent}
+#cfgBox input[type=range]::-webkit-slider-runnable-track{height:9px;border-radius:4px;background:linear-gradient(to right,#57d6d6 var(--fill),#06152c var(--fill));border:1px solid #417499}
+#cfgBox input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:21px;margin-top:-7px;border-radius:4px;border:2px solid #ffe7a0;background:#ffba49;box-shadow:0 2px 3px #0b1529}
+#cfgBox input[type=range]::-moz-range-track{background:#06152c;height:7px}
+#cfgBox input[type=range]::-moz-range-progress{background:#57d6d6;height:7px}
+#cfgBox input[type=range]::-moz-range-thumb{background:#ffba49;border:2px solid #ffe7a0}
+#keysTxt span+span{margin-left:10px}
+#keysTxt{gap:0}
+#keys{line-height:1.5;width:max-content;max-width:96vw}
+#keysTxt{justify-content:center;flex-wrap:wrap}
+#pokeCard b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(min-height:561px) and (max-height:810px){
+ #bindList{gap:6px}
+ #cfgBox #pauseBody:has(#bindList) .crow{margin-bottom:8px}
+}
+@media(min-width:701px) and (max-width:960px) and (pointer:coarse){
+ #top{transform:translateX(-50%) scale(.62)}
+}
+@media(pointer:coarse),(max-width:700px){
+ body.playing #top .chip span{max-width:6em}
+ body.playing #top .chip{min-width:66px}
+}
 </style></head><body>
 </div>
 <div id="vig"></div><div id="flash"></div><canvas id="mini" width="176" height="106"></canvas><div id="envChip"></div><div id="netChip"></div>
 <div id="top"><div class="chip" id="n0"></div><div id="score">0 : 0</div><div class="chip" id="n1"></div></div>
 <div id="clock">01:30</div>
 <div id="pickupHUD" hidden></div><div id="msg"></div><div id="toast"></div>
-<div id="keys" tabindex="0" aria-label="Ayuda de controles"><span id="keysTxt"></span> · <b>🎮 Xbox:</b> stick mover · A pase · RB pase aéreo · B placaje · X cambiar · RT tiro (mantener/cargar) · LB correr · Y poder<div id="warn"></div></div>
+<div id="keys"><span id="keysTxt"></span><div id="warn"></div></div>
 <div id="touch"><div id="joy"><div id="joyK"></div></div><div class="actions"><button data-a="switch">CAMBIAR</button><button data-a="sprint">CORRER</button><button class="pass" data-a="pass">PASE</button><button class="pass" data-a="lob">AIRE</button><button data-a="tackle">PLACAR</button><button class="shoot" data-a="shoot">TIRO</button></div></div>
 <div id="bars"><div>Energía</div><div class="bar"><i id="b1" style="background:#5bd16b"></i></div><div>Tiro</div><div class="bar"><i id="b2"></i></div></div><div id="powerHud"><div>⚡ Poder de equipo <b id="powerPct">0%</b></div><div class="bar"><i id="bp"></i></div><div id="powerHint">Mantén la posesión para cargar · Q activa</div></div><button id="powerBtn" title="Activar poder">⚡ PODER (Q)</button>
 <button id="setBtn" title="Ajustes (Esc)">⚙ Ajustes</button>
-<div id="cfg"><div id="cfgBox"><h2>Ajustes</h2><p>El juego se pausa mientras esta ventana está abierta. (Esc para abrir o cerrar)</p>
-<div class="crow"><label>Volumen general <span id="vMasterT"></span></label><input id="vMaster" type="range" min="0" max="100"></div>
-<div class="crow"><label>Música <span id="vMusicT"></span></label><input id="vMusic" type="range" min="0" max="100"></div>
-<div class="crow"><label>Efectos <span id="vSfxT"></span></label><input id="vSfx" type="range" min="0" max="100"></div>
-<div class="crow"><label>Velocidad del juego <span id="vSpeedT"></span></label><input id="vSpeed" type="range" min="40" max="110"><small>100% = ritmo original</small></div>
-<div class="crow"><label>Gamma <span id="vGammaT"></span></label><input id="vGamma" type="range" min="60" max="160"><small>Más alto = imagen más oscura · más bajo = más clara</small></div>
-<div class="cfgSec">JUEGO</div>
-<div class="crow"><label>Calidad gráfica <span id="vQualT"></span></label><input id="vQual" type="range" min="1" max="3" step="1"><small>Alta: sombras nítidas, resolución completa y color cinematográfico · Baja: sin sombras (más rápido)</small></div>
-<div class="crow"><label>Nivel de la IA <span id="vAiT"></span></label><input id="vAi" type="range" min="1" max="3" step="1"><small>Afecta a rivales: reacción, velocidad, placajes y puntería</small></div>
-<div class="crow chk"><label>Cámara ortográfica 2D <input id="vPano" type="checkbox" disabled></label><small>Vista fija, sin movimientos ni perspectiva. Solo zoom en momentos especiales.</small></div>
-<div class="crow chk"><label>Apuntar con el mouse <input id="vMouse" type="checkbox"></label><small>El tiro y el pase salen hacia donde está el cursor</small></div>
-<div class="cfgSec">INTERFAZ</div>
-<div class="crow"><button id="layEdit" type="button" style="width:100%;padding:10px;border-radius:10px;border:0;background:#2a7fd0;color:#fff;font-weight:800">🧩 Mover y cambiar tamaño de botones / interfaz</button><small>Arrastra cada elemento donde quieras y ajusta su tamaño. Se guarda en este dispositivo.</small></div>
-<div class="cfgSec">CONTROLES</div>
-<div id="bindList"></div>
-<div id="bindHint">Pulsa un botón y luego la tecla o botón del mouse que quieras. Esc cancela · clic derecho = pase con balón / placaje sin balón.</div>
-<div id="cfgBtns"><button id="cfgReset" style="background:#fff2;color:#fff;box-shadow:none">Restablecer</button><button id="cfgClose">Listo</button></div></div></div>
+<div id="cfg" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+<div id="cfgBox">
+<header><h2 id="pauseTitle">Pausa</h2><span id="pauseState"></span></header>
+<div id="pauseHome">
+<button id="cfgClose">Volver al partido</button>
+<nav><button data-page="0"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h1M6 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Teclado y mouse</button><button data-page="1"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M6 6h12l2 2 2 10-2 2-5-5H9l-5 5-2-2L4 8Z M6 11h4M8 9v4m7-1h1m1-2h1"/></svg>Mando</button><button data-page="2"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3 9H7L13 4V20L7 15H3Z M16 9q3 3 0 6 M19 6q6 6 0 12"/></svg>Sonido</button><button data-page="3"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M2 4h20v13H2Z M8 21h8m-4-4v4M6 13l4-4 3 3 2-2 3 3"/></svg>Gráficos</button><button data-page="4"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3Z M12 4v16 M3 9h3v6H3 M21 9h-3v6h3 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Partido</button><button data-page="5"><svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3Z M3 10h18M10 10v10"/></svg>Interfaz</button></nav>
+<button id="leaveGame">Salir al menú</button>
+</div>
+<div id="pauseBody" hidden>
+<section hidden data-title="Teclado y mouse"><div class="crow chk"><label for="vMouse">Apuntar con el mouse <input id="vMouse" type="checkbox"></label><small>El tiro y el pase salen hacia donde está el cursor</small></div><p id="bindHint">Elige una acción y pulsa una tecla o botón del mouse. Esc cancela y Supr borra la asignación.</p><div id="bindList"></div></section>
+<section hidden data-title="Mando"><div class="padGuide"><div><kbd>Stick izq.</kbd>Mover y apuntar</div><div><kbd>A</kbd>Pasar o pedir pase</div><div><kbd>RB</kbd>Pase aéreo</div><div><kbd>RT</kbd>Mantener para cargar el tiro</div><div><kbd>B</kbd>Placaje</div><div><kbd>X</kbd>Cambiar jugador</div><div><kbd>LB</kbd>Correr</div><div><kbd>Y</kbd>Poder de equipo</div></div></section>
+<section hidden data-title="Sonido"><div class="crow"><label for="vMaster">Volumen general <span id="vMasterT"></span></label><input id="vMaster" type="range" min="0" max="100"></div><div class="crow"><label for="vMusic">Música <span id="vMusicT"></span></label><input id="vMusic" type="range" min="0" max="100"></div><div class="crow"><label for="vSfx">Efectos <span id="vSfxT"></span></label><input id="vSfx" type="range" min="0" max="100"></div></section>
+<section hidden data-title="Gráficos"><div class="crow"><label for="vQual">Calidad gráfica <span id="vQualT"></span></label><input id="vQual" type="range" min="1" max="3" step="1"><small>El modo alto añade iluminación y realza los colores.</small></div><div class="crow"><label for="vGamma">Gamma <span id="vGammaT"></span></label><input id="vGamma" type="range" min="60" max="160"><small>Más alto = imagen más oscura · más bajo = más clara</small></div><input id="vPano" hidden type="checkbox" disabled></section>
+<section hidden data-title="Partido"><div class="crow"><label for="vSpeed">Velocidad del juego <span id="vSpeedT"></span></label><input id="vSpeed" type="range" min="40" max="110"><small>100% = ritmo original</small></div><div class="crow"><label for="vAi">Nivel de la IA <span id="vAiT"></span></label><input id="vAi" type="range" min="1" max="3" step="1"><small>Afecta a rivales: reacción, velocidad, placajes y puntería</small></div></section>
+<section hidden data-title="Interfaz"><div class="crow"><label for="vScale">Tamaño de la interfaz <span id="vScaleT"></span></label><input id="vScale" type="range" min="85" max="120" step="5"></div><div class="crow chk"><label for="shortcut">Mostrar atajos en PC<input id="shortcut" type="checkbox"></label></div><button id="layEdit">Editar posiciones y tamaños</button><p id="editNote">Puedes mover cada elemento durante el partido.</p></section>
+<section hidden data-title="Salir al menú"><p id="exitNote"></p><button id="confirmExit">Salir del partido</button></section>
+</div>
+<footer hidden id="cfgBtns"><button id="cfgBack">‹ Volver</button><button id="cfgReset">Restablecer</button></footer>
+</div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gmf" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR id="gR" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncG id="gG" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncB id="gB" type="gamma" amplitude="1" exponent="1" offset="0"/></feComponentTransfer></filter></svg>
 <button id="chg">Equipos</button>
 <div id="builder"><div id="bdBox"><h2>🛠️ Armar tu equipo</h2>
@@ -930,7 +1067,7 @@ body.l4 .portrait{height:3.3em}
 <div id="subs"><div id="sbBox"><h2>🔄 Cambios <span id="sbCount">0/3</span></h2>
 <div class="sbCols"><div><h4>EN EL CAMPO</h4><div id="sbField"></div></div><div><h4>BANCA</h4><div id="sbBench"></div></div></div>
 <div id="sbHint"></div><div class="bdBtns"><button id="sbClose" type="button">Listo</button></div></div></div>
-<button id="subBtn" type="button">🔄 Cambios (C)</button><div id="pokeCard" tabindex="0"></div>
+<button id="subBtn" type="button">🔄 Cambios (C)</button><div id="pokeCard"></div>
 <div id="online"><div id="onBox"><h2>🌐 Jugar online</h2>
 <div id="onChoose"><button id="onHost" type="button">Crear sala</button><div class="onOr">— o —</div><div class="onJoin"><input id="onCode" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="onJoin" type="button">Unirse</button></div></div>
 <div id="onHostView" style="display:none"><div>Código de la sala</div><div id="onCodeBig">·····</div><button id="onCopy" type="button">Copiar código</button></div>
@@ -2874,6 +3011,7 @@ function user(){
 const JOY={x:0,z:0,on:false};let TOUCHM=matchMedia('(pointer:coarse)').matches;
 ['pointerdown','pointermove'].forEach(ev=>addEventListener(ev,e=>{if(e.pointerType==='touch'){TOUCHM=true}else if(e.pointerType==='mouse'){TOUCHM=false}document.body.classList.toggle('touchm',TOUCHM)},{passive:true,capture:true}));
 const axes=()=>{
+ if($('cfg').classList.contains('open'))return [0,0];
  let x=(held('right')?1:0)-(held('left')?1:0),z=(held('down')?1:0)-(held('up')?1:0);
  try{
   const gp=navigator.getGamepads&&Array.from(navigator.getGamepads()).find(g=>g&&g.connected);
@@ -3037,7 +3175,7 @@ $('menu').style.display='none';$('splash').style.display='flex';
 function leaveSplash(){if(!splashActive)return;splashActive=false;$('splash').style.display='none';$('menu').style.display='flex';showMenuPreview()}
 $('splash').addEventListener('click',leaveSplash);
 $('splash').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();leaveSplash()}});
-addEventListener('keydown',function splashKey(e){if(splashActive){e.preventDefault();leaveSplash();keys[e.code]=false}},true);
+addEventListener('keydown',function splashKey(e){if(splashActive&&!$('cfg').classList.contains('open')){e.preventDefault();leaveSplash();keys[e.code]=false}},true);
 // También se puede avanzar con cualquier botón del mando Xbox.
 let splashPadPrev=[];function pollSplashPad(){if(!splashActive)return;try{const gp=Array.from(navigator.getGamepads?.()||[]).find(g=>g&&g.connected);if(gp){const now=gp.buttons.map(b=>!!(b&&(b.pressed||(b.value||0)>.45)));if(now.some((v,i)=>v&&!splashPadPrev[i]))leaveSplash();splashPadPrev=now}}catch(e){}}
 
@@ -3167,7 +3305,7 @@ async function start(){
 }
 // Online: la partida (y la revancha) solo empieza cuando AMBOS jugadores confirman "Listo".
 $('go').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};$('re').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};
-const toMenu=(fromNet)=>{matchStartToken++;Terrain.reset();Loot.clear();$('pickupHUD').hidden=true;stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';showMenuPreview();if(window.wizGo)wizGo(2)};
+const toMenu=(fromNet)=>{if($('cfg').classList.contains('open'))openCfg(false);matchStartToken++;Terrain.reset();Loot.clear();$('pickupHUD').hidden=true;stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';showMenuPreview();if(window.wizGo)wizGo(2)};
 $('chg').onclick=toMenu;$('ch2').onclick=toMenu;
 
 // ---------- render ----------
@@ -3176,9 +3314,11 @@ let paused=false,alpha=0;
 const camLook=new THREE.Vector3(0,.6,0),lookT=new THREE.Vector3(0,.6,0),camBall=new THREE.Vector3(),vb={x:0,z:0};
 function snap(){if(P)P.forEach(p=>{p.px=p.x;p.pz=p.z});if(B){B.px=B.x;B.pz=B.z}}
 const AU={ctx:null,master:null,sfx:null,mus:null,amb:null,ambG:null,nb:null,next:0,step:0};
-const DEF={master:70,music:30,sfx:90,speed:70,gamma:100,ai:2,mouse:1,q:2,pano:0},CFG=Object.assign({},DEF);
+const DEF={master:70,music:30,sfx:90,speed:70,gamma:100,ai:2,mouse:1,q:2,pano:0,uiScale:100,shortcuts:1},CFG=Object.assign({},DEF);
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('pokeStrikersCfg')||'{}'))}catch(e){}CFG.pano=0;
 function applyCfg(){
+ document.body.style.setProperty('--hudSize',cl(+CFG.uiScale||100,85,120)/100);
+ document.body.classList.toggle('hideHints',!CFG.shortcuts);
  PACE=CFG.speed/100;const g=CFG.gamma/100;
  ['gR','gG','gB'].forEach(i=>{const el=$(i);if(el)el.setAttribute('exponent',g)});
  R.domElement.style.filter=Math.abs(g-1)<.01?'none':'url(#gmf)';
@@ -3279,15 +3419,93 @@ function mstep(s,t){
 }
 function musicTick(){const c=AU.ctx;if(!c||c.state!=='running'||paused)return;if(AU.next<c.currentTime)AU.next=c.currentTime+.05;while(AU.next<c.currentTime+.25){mstep(AU.step++,AU.next);AU.next+=60/124/4}}
 // panel de ajustes
-const CFGROWS=[['vMaster','master'],['vMusic','music'],['vSfx','sfx'],['vSpeed','speed'],['vGamma','gamma'],['vAi','ai'],['vQual','q']];
-function syncCfgUI(){CFGROWS.forEach(([id,k])=>{$(id).value=CFG[k];$(id+'T').textContent=k==='gamma'?(CFG[k]/100).toFixed(2):k==='ai'?['Fácil','Normal','Difícil'][CFG[k]-1]||'Normal':k==='q'?['Baja','Media','Alta'][CFG[k]-1]||'Media':CFG[k]+'%'});$('vMouse').checked=!!CFG.mouse;$('vPano').checked=false}
+const CFGROWS=[['vMaster','master'],['vMusic','music'],['vSfx','sfx'],['vSpeed','speed'],['vGamma','gamma'],['vAi','ai'],['vQual','q'],['vScale','uiScale']];
+function syncCfgUI(){CFGROWS.forEach(([id,k])=>{const input=$(id);input.value=CFG[k];input.style.setProperty('--fill',100*(input.value-input.min)/(input.max-input.min)+'%');$(id+'T').textContent=k==='gamma'?(CFG[k]/100).toFixed(2):k==='ai'?['Fácil','Normal','Difícil'][CFG[k]-1]||'Normal':k==='q'?['Baja','Media','Alta'][CFG[k]-1]||'Media':CFG[k]+'%'});$('shortcut').checked=!!CFG.shortcuts;$('vMouse').checked=!!CFG.mouse;$('vPano').checked=false}
 $('vPano').onchange=()=>{$('vPano').checked=false;CFG.pano=0};
 $('vMouse').onchange=()=>{CFG.mouse=$('vMouse').checked?1:0;applyCfg();if(typeof keysHint==='function')keysHint();document.body.classList.toggle('mouseaim',!!(CFG.mouse&&ready))};
 CFGROWS.forEach(([id,k])=>{$(id).oninput=()=>{CFG[k]=+$(id).value;syncCfgUI();applyCfg()}});
-function openCfg(o){paused=o;$('cfg').classList.toggle('open',o);if(o)syncCfgUI();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()}
-$('setBtn').onclick=()=>openCfg(!paused);$('cfgClose').onclick=()=>openCfg(false);
-$('cfgReset').onclick=()=>{Object.assign(CFG,DEF);syncCfgUI();applyCfg()};
-addEventListener('keydown',e=>{if(e.code==='Escape')openCfg(!paused)});
+let cfgIndex=-1,cfgReturn=null;
+const cfgSections=Array.from($('pauseBody').children);
+function cfgPage(index=-1){
+ if(listening)cancelListen();
+ const previous=cfgIndex,home=index===-1,playing=ready&&!over;
+ cfgIndex=index;
+ $('pauseHome').hidden=!home;
+ $('pauseBody').hidden=home;
+ $('cfgBtns').hidden=home;
+ $('cfgReset').hidden=index===1||index===6;
+ $('leaveGame').hidden=!playing;
+ $('cfgClose').textContent=playing?'Volver al partido':'Cerrar ajustes';
+ $('pauseTitle').textContent=home?(playing?(netOn()?'Menú de partido':'Pausa'):'Ajustes'):cfgSections[index].dataset.title;
+ $('pauseState').textContent=playing&&netOn()?'En línea · El partido continúa':home?'ESC · Cerrar':'ESC · Volver';
+ $('layEdit').disabled=!playing;
+ $('editNote').textContent=playing?'Arrastra cada elemento y ajusta su tamaño. Los cambios se guardan en este dispositivo.':'Entra a un partido para mover los elementos.';
+ $('exitNote').textContent=netOn()?'Si sales, se cerrará tu conexión con el rival.':'Perderás el progreso de este partido.';
+ cfgSections.forEach((node,i)=>node.hidden=index!==i);
+ if(index===0)renderBinds();
+ $('pauseBody').scrollTop=0;
+ const target=home?(previous===6?$('leaveGame'):$('pauseHome').querySelector('[data-page="'+previous+'"]')||$('cfgClose')):$('cfgBack');
+ target.focus({preventScroll:true});
+}
+function openCfg(o){
+ const panel=$('cfg');
+ if(!o&&listening)cancelListen();
+ if(o){
+  cfgReturn=document.activeElement;
+  for(const k in keys)keys[k]=false;
+  for(const k in virt)virt[k]=false;
+  padH.shoot=padH.sprint=shootArmed=false;charge=0;
+  JOY.x=JOY.z=0;JOY.on=false;
+  if(L4.on)for(const c of L4.c){c.armed=false;c.charge=0;c.prev={}}
+  syncCfgUI();
+ }
+ paused=o;
+ panel.classList.toggle('open',o);
+ if(o){cfgIndex=-1;cfgPage()}
+ else if(cfgReturn&&cfgReturn!==document.body&&!ready)cfgReturn.focus();
+ else document.activeElement?.blur();
+ if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
+}
+$('setBtn').onclick=()=>openCfg(!$('cfg').classList.contains('open'));
+$('cfgClose').onclick=()=>openCfg(false);
+$('cfgBack').onclick=()=>cfgPage();
+$('leaveGame').onclick=()=>cfgPage(6);
+$('confirmExit').onclick=()=>{openCfg(false);toMenu(false)};
+$('pauseHome').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>cfgPage(+b.dataset.page));
+$('shortcut').onchange=()=>{CFG.shortcuts=+$('shortcut').checked;applyCfg()};
+$('cfgReset').onclick=()=>{
+ if(listening)cancelListen();
+ const pageKeys=[['mouse'],[],['master','music','sfx'],['gamma','q'],['speed','ai'],['uiScale','shortcuts']];
+ for(const key of pageKeys[cfgIndex]||[])CFG[key]=DEF[key];
+ if(cfgIndex===0){document.body.classList.toggle('mouseaim',!!(CFG.mouse&&ready));cloneBinds();saveBinds();renderBinds();keysHint()}
+ syncCfgUI();applyCfg();
+};
+addEventListener('keydown',e=>{
+ if(listening)return;
+ const open=$('cfg').classList.contains('open');
+ if(e.code==='Escape'){
+  if($('subs').classList.contains('open'))return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(e.repeat)return;
+  if(document.body.classList.contains('laying')){$('layDone').click();return}
+  if(open){if(cfgIndex<0)openCfg(false);else cfgPage();return}
+  if(!splashActive&&!$('builder').classList.contains('open')&&!$('online').classList.contains('open'))openCfg(true);
+  return;
+ }
+ if(!open)return;
+ const nodes=[...$('cfg').querySelectorAll('input:not(:disabled),button:not(:disabled)')].filter(b=>b.getClientRects().length);
+ const i=nodes.indexOf(document.activeElement);
+ if(e.key==='Tab'){
+  if(i<0||(e.shiftKey?i===0:i===nodes.length-1)){
+   e.preventDefault();nodes[e.shiftKey?nodes.length-1:0]?.focus();
+  }
+ }else if(e.key.startsWith('Arrow')&&e.target.type!=='range'){
+  e.preventDefault();
+  const delta=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:e.key==='ArrowRight'?1:-1;
+  nodes[(i+delta+nodes.length)%nodes.length]?.focus();
+ }
+ e.stopImmediatePropagation();
+},true);
 applyCfg();
 
 // ---- panel de controles en Ajustes ----
@@ -3301,15 +3519,20 @@ function renderBinds(){
 function setBind(code){if(!listening)return;BIND[listening.a][listening.sl]=code;listening=null;document.body.classList.remove('listening');saveBinds();renderBinds();keysHint()}
 function cancelListen(){listening=null;document.body.classList.remove('listening');renderBinds()}
 addEventListener('keydown',e=>{if(!listening)return;e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape')return cancelListen();setBind(e.code==='Delete'||e.code==='Backspace'?null:e.code)},true);
-addEventListener('mousedown',e=>{if(!listening)return;if(e.target.closest&&e.target.closest('.bindBtn'))return;e.preventDefault();e.stopImmediatePropagation();setBind('Mouse'+e.button)},true);
+addEventListener('mousedown',e=>{if(!listening)return;if(e.target.closest?.('.bindBtn'))return;if(e.target.closest?.('button,input')){cancelListen();return}e.preventDefault();e.stopImmediatePropagation();setBind('Mouse'+e.button)},true);
 addEventListener('mouseup',e=>{if(listening&&!(e.target.closest&&e.target.closest('.bindBtn'))){e.stopImmediatePropagation()}},true);
-const _cfgReset=$('cfgReset').onclick;$('cfgReset').onclick=()=>{_cfgReset();cloneBinds();saveBinds();listening=null;document.body.classList.remove('listening');renderBinds();keysHint()};
-const _openCfg=openCfg;openCfg=function(o){if(!o&&listening)cancelListen();_openCfg(o);if(o)renderBinds()};
-$('setBtn').onclick=()=>openCfg(!paused);$('cfgClose').onclick=()=>openCfg(false);
 function keysHint(){
- const k=a=>'<kbd>'+codeName(BIND[a][0])+'</kbd>';
- $('keysTxt').innerHTML=(CFG.mouse?'<b>🖱 Mouse:</b> apunta con el cursor · '+k('shoot')+' tiro (mantén = cargar) · '+k('pass')+' pase con balón / placaje sin balón<br>':'')+
-  '<kbd>'+['up','left','down','right'].map(a=>codeName(BIND[a][0])).join('')+'</kbd> mover '+k('sprint')+' correr '+k('lob')+' pase aéreo '+k('switch')+' cambiar '+k('power')+' poder';
+ const wrap=$('keysTxt');
+ wrap.textContent='';
+ const key=a=>codeName(BIND[a].find(Boolean));
+ const both=key('pass')===key('tackle');
+ const pairs=[['shoot','Tiro'],['pass',both?'Pase / placaje':'Pase'],['lob','Pase aéreo'],['sprint','Correr'],['switch','Cambiar']];
+ if(!both)pairs.splice(2,0,['tackle','Placaje']);
+ for(const [a,label] of pairs){
+  const group=document.createElement('span'),kbd=document.createElement('kbd');
+  kbd.textContent=key(a);group.append(kbd,' '+label);wrap.appendChild(group);
+ }
+ $('powerBtn').textContent='Poder '+key('power');
 }
 // Mira en el campo: anillo en el cursor, línea desde el portador y aro en el receptor del pase.
 const aimRing=new THREE.Mesh(new THREE.RingGeometry(.55,.7,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:2,depthTest:false}));aimRing.rotation.x=-Math.PI/2;aimRing.renderOrder=20;aimRing.visible=false;S.add(aimRing);
@@ -4372,18 +4595,18 @@ function layApplyAll(){LAY_ELS.forEach(a=>layApply(a[0]))}
 const laySave=()=>{try{localStorage.setItem('pokeStrikersLayout',JSON.stringify(LAY))}catch(e){}};
 layApplyAll();
 (function(){
- let sel=null,drag=null,prevPause=false;
+ let sel=null,drag=null;
  const vis=el=>el&&getComputedStyle(el).display!=='none';
  const idOf=t=>{if(!t||!t.closest)return null;for(const a of LAY_ELS){const el=document.querySelector(a[1]);if(el&&(t===el||el.contains(t)))return a[0]}return null};
  const select=id=>{sel=id;LAY_ELS.forEach(a=>{const el=document.querySelector(a[1]);if(el)el.classList.toggle('laySel',a[0]===id)});const r=LAY_ELS.find(a=>a[0]===id);$('layName').textContent=r?r[2]:'Toca un elemento';const s=(LAY[id]&&LAY[id].s)||100;$('laySize').value=s;$('layPct').textContent=s+'%'};
  function enter(){
   if(!document.body.classList.contains('playing')){toast('Entra a un partido para editar la interfaz');return}
-  openCfg(false);prevPause=paused;paused=true;
+  openCfg(false);paused=true;
   LAY_ELS.forEach(a=>{const el=document.querySelector(a[1]);if(el&&vis(el))el.classList.add('layEl')});
   document.body.classList.add('laying');
   select(null);
  }
- function leave(){document.body.classList.remove('laying');document.querySelectorAll('.layEl').forEach(e=>e.classList.remove('layEl','laySel'));paused=prevPause&&false;laySave()}
+ function leave(){document.body.classList.remove('laying');document.querySelectorAll('.layEl').forEach(e=>e.classList.remove('layEl','laySel'));paused=false;laySave();openCfg(true);cfgPage(5)}
  $('layEdit').onclick=enter;$('layDone').onclick=leave;
  $('layReset').onclick=()=>{if(sel){delete LAY[sel];layApply(sel);select(sel)}else{LAY={};layApplyAll()}laySave()};
  $('laySize').oninput=e=>{if(!sel)return;const v=LAY[sel]||(LAY[sel]={x:0,y:0,s:100});v.s=+e.target.value;$('layPct').textContent=v.s+'%';layApply(sel)};
