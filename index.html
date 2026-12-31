@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a1230">
 <link rel="preload" href="./assets/arena/puentes.webp" as="image">
+<link rel="preload" href="./assets/arena/portada.webp" as="image">
 <title>Poké Strikers · Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -1586,6 +1587,379 @@ body.netHost .wzShelf,body.netGuest .wzShelf{display:none}
  .twTools button>.twGlyph{margin:0 6px 0 0}
  .twCoins{margin-left:7px}
 }
+/* Central de club */
+@font-face{font-family:Striker;src:url("./assets/type/BarlowCondensed-Bold.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:Striker;src:url("./assets/type/BarlowCondensed-ExtraBoldItalic.woff") format("woff");font-weight:800;font-style:italic;font-display:swap}
+:root{--ps-ink:#11243d;--ps-red:#e92742;--ps-cyan:#58ead9;--ps-face:Striker,Impact,"Arial Narrow",sans-serif;--ps-text:Nunito,Arial,sans-serif}
+#desk[hidden],#preMatch[hidden],#psGoal[hidden],#menu.psOpen #wiz,body.inDesk #setBtn,body:not(.playing):not(.psSetup) #setBtn{display:none!important}
+#desk,#psGoal,#preMatch,#end{--ink:var(--ps-ink);--red:var(--ps-red)}
+#desk *,#psGoal *,#preMatch *,#end *{box-sizing:border-box}
+#menu #desk{position:absolute;left:0;top:0;width:100%;height:100%;isolation:isolate;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-left:max(2.5vw,env(safe-area-inset-left));padding-right:max(2.5vw,env(safe-area-inset-right));background:linear-gradient(148deg,#f9fafb 0%,#dee7ed 56%,#e8eff2 78%,#bbcad6 100%);color:var(--ink);text-align:left;font:800 clamp(13px,min(1.3vw,2.27vh),21px)/1.2 var(--ps-text);text-shadow:none;touch-action:manipulation;user-select:none}
+#desk:before,#desk:after{content:"";position:absolute;z-index:-1;top:0;right:0;bottom:0;left:0;pointer-events:none}
+#desk:before{background:linear-gradient(125deg,#fff0 24%,#ffffff5e 24.06%,#fff0 36%),linear-gradient(28deg,#b9cdd877 18%,transparent 18.1%),linear-gradient(134deg,transparent 63%,#ffffff9e 63.1%,#fff0 89%),repeating-linear-gradient(132deg,#96a7b41c 0 1px,transparent 1px 6px)}
+#desk:after{background:linear-gradient(#dde7ef 1%,#ebf3f690 78%,#a6b9c74d),url("./assets/arena/portada.webp") center 67%/cover;filter:grayscale(1);opacity:.15}
+#desk button,#desk button:hover{margin:0;border:none;border-radius:0;padding:0;box-shadow:none;background:none;line-height:1;color:inherit;font:inherit;cursor:pointer;text-align:left;text-shadow:none;transition:background-color .2s,color .18s,transform .22s;filter:none;outline:none;position:relative}
+#desk svg{width:1.48em;height:1.48em;flex:none}
+.psShell{display:grid;width:100%;height:92%;max-width:min(1470px,158vh);max-height:900px;grid-template-rows:1fr .82fr 7.9fr .58fr .52fr;gap:clamp(8px,1.64vh,18px);min-width:0}
+.psHead,.psHead .psIdentity,.psBrand,.psShell nav,.psTicker,.psTail,.psTail>span,#desk .psExit{display:flex;align-items:center}
+.psHead{justify-content:space-between}
+.psBrand{font:italic 800 2.37em/.95 var(--ps-face);letter-spacing:-.025em;white-space:nowrap}
+.psBrand b{font-weight:inherit}
+.psBrand i{color:var(--ps-red)}
+#desk .psBrand svg{color:#fff;width:1.24em;height:1.24em;padding:.18em .15em .13em .12em;background:var(--ps-ink);margin-right:.26em;transform:skew(-11deg);box-shadow:inset 0 -.1em 0 var(--ps-red)}
+#desk .psIdentity{text-transform:uppercase;font:700 1.17em/1 var(--ps-face);text-align:left}
+#desk .psIdentity svg,#desk .psIdentity img{width:2.16em;height:2.16em;margin-right:.45em}
+#desk .psIdentity small{display:block;margin-top:.16em;color:#445771;font:700 .75em/1.14 var(--ps-text);text-transform:none}
+.psStat{font-size:.75em;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;border-left:1px solid #2130454d;padding-left:1.1em;margin-left:1.1em;color:#566780}
+.psStat b{font:italic 800 1.85em/1 var(--ps-face);color:#1c3555;letter-spacing:0}
+.psShell nav{background:#ffffffc7;padding:0;box-shadow:0 2px 3px #17284220}
+#desk nav button{height:100%;font:700 1.29em/.92 var(--ps-face);padding:0 1.82em;text-transform:uppercase;letter-spacing:.035em}
+#desk nav button[aria-current]{color:#fff;background:var(--ink);box-shadow:inset 0 -4px var(--red)}
+#desk nav button:focus-visible,#desk nav button:hover,#desk .psExit:hover{background:var(--red);color:white}
+#desk button:not(.psTile):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.psGrid{display:grid;position:relative;gap:clamp(7px,1.36vh,16px);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));min-height:0;min-width:0;isolation:isolate}
+#desk .psTile,#desk .psWall,#desk .psStarter,#desk .psMini{isolation:isolate;overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 4px 10px #14263619;min-width:0;min-height:0;display:flex;align-items:center;position:relative}
+.psGrid>*{animation:psArrive .32s cubic-bezier(.16,.8,.32,1) backwards}
+.psGrid>:nth-child(2){animation-delay:.035s}.psGrid>:nth-child(3){animation-delay:.07s}.psGrid>:nth-child(4){animation-delay:.105s}.psGrid>:nth-child(5){animation-delay:.14s}.psGrid>:nth-child(6){animation-delay:.175s}
+@keyframes psArrive{from{transform:translateX(3.6em);opacity:0}}
+#desk .psTile:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:6;border:solid 0 var(--red);transition:border-width .15s}
+#desk .psTile:focus:after,#desk .psTile:hover:after{border-width:clamp(3px,.53vh,6px)}
+#desk .psTile:active,#desk .psMini:active{transform:scale(.975)}
+#desk .psTile:focus,#desk .psTile:hover{z-index:2;box-shadow:0 6px 18px #15243440}
+#desk .psTile:focus .psVisual,#desk .psTile:hover .psVisual{transform:scale(1.055)}
+.psVisual,.psHeroArt{position:absolute;top:0;right:0;height:100%;width:100%;pointer-events:none;z-index:-1;transition:transform .58s cubic-bezier(.2,.8,.35,1)}
+.psLegend{padding:1.28em;margin-top:-.45em;position:relative;max-width:100%}
+.psTile strong,.psWall strong{display:block;font:italic 800 2em/.98 var(--ps-face);text-transform:uppercase;letter-spacing:-.018em}
+.psTile small,.psHeroCopy small{display:block;font:800 .94em/1.18 var(--ps-text);margin-top:.49em}
+.psKick{position:absolute;bottom:0;right:0;display:grid;place-items:center;width:2.6em;height:1.83em;background:var(--ink);color:#fff;clip-path:polygon(23% 0,100% 0,100% 100%,0 100%);padding-left:.4em}
+#desk .psKick svg{height:1.1em;width:1.1em}
+.psTile:focus .psKick,.psTile:hover .psKick{background:var(--red)}
+#desk .psHero{grid-area:1/1/3/3;background:#142c49;color:white;align-items:flex-end}
+.psHeroArt{background:#152c42 var(--image) center/cover no-repeat}
+.psHero:before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(68deg,#020e24ed 0%,#08152b99 32%,#071c3400 66%);pointer-events:none}
+.psHeroCopy{position:relative;display:block;min-width:0;max-width:88%;padding:1.8em;text-shadow:0 1px 3px #0005}
+.psHeroCopy strong{font-size:clamp(28px,min(5.3vw,9.5vh),95px);line-height:.88;overflow-wrap:anywhere}
+.psHeroCopy small{font-size:1.06em;margin:.66em 0}
+.psHeroCopy b,.psRibbon{font:700 1.06em/1 var(--ps-face);text-transform:uppercase;letter-spacing:.06em;display:inline-flex;align-items:center;position:relative;text-shadow:none}
+.psHeroCopy b{padding:.64em 1em;background:var(--red);color:#fff}
+#desk .psHeroCopy b svg{width:1.2em;height:1.2em;margin-left:1.4em;transition:transform .25s}
+#desk .psHero:focus b svg,#desk .psHero:hover b svg{transform:translateX(.3em)}
+.psRibbon{position:absolute;top:1.3em;left:1.8em;border-left:.26em solid #ff3c54;background:#0c203ddd;color:white;padding:.45em .76em;font-size:.96em}
+.psCover{--image:url('./assets/arena/portada.webp')}
+.psCover .psHeroArt{background-position:70% 54%}
+.psCover:focus .psHeroArt,.psCover:hover .psHeroArt,.psTown:hover .psHeroArt,.psHarbor:hover .psHeroArt{transform:scale(1.045)}
+.psTown{--image:url('./assets/arena/pueblo-bosque.webp')}
+.psHarbor{--image:url('./assets/arena/pueblo-costa.webp')}
+.psVenue-city{--image:url('./assets/arena/puentes.webp')}
+.psVenue-volcano{--image:url('./assets/arena/basalto.webp')}
+.psVenue-glacier{--image:url('./assets/arena/fiordo.webp')}
+#desk .psFast,#desk .psTeam{background:linear-gradient(120deg,#fff 53%,#e8eff4 53%,#f2f8fa 80%)}
+.psKits,.psPads{position:absolute;right:2%;top:9%;width:39%;height:93%;filter:drop-shadow(2px 4px 3px #10193942)}
+#desk .psKits .psShirt,#desk .psPads svg{position:absolute;top:8%;right:29%;width:78%;height:78%;transform:rotate(-12deg)}
+#desk .psKits .psShirt+svg,#desk .psPads svg+svg{top:17%;right:-4%;transform:rotate(9deg)}
+#desk .psPads svg{color:#192943;fill:#ffecbd;stroke-width:2.9}
+#desk .psPads svg+svg{fill:#ffde73;top:24%;right:2%}
+#desk .psCouch{background:linear-gradient(124deg,#ffe47d,#ffc64d)}
+#desk .psNet{color:#fff;background:linear-gradient(125deg,#112340,#125897 72%,#08a4ce)}
+.psOrbit{display:grid;place-items:center;position:absolute;right:1%;top:-8%;width:49%;height:121%;transform:rotate(-18deg)}
+#desk .psOrbit svg{height:100%;width:100%;stroke-width:.6;opacity:.82;color:#87f8fb;filter:drop-shadow(0 0 5px #4ff3ff)}
+.psOrbit i{position:absolute;top:28%;left:26%;background:white;box-shadow:0 0 10px 4px #3af5ff;width:.42em;height:.42em;border-radius:50%;animation:psGlow 2.6s ease-in-out infinite}
+.psOrbit i+i{top:47%;left:73%;animation-delay:-1s}.psOrbit i:last-child{top:72%;left:50%;animation-delay:-2s}
+@keyframes psGlow{50%{transform:scale(.5);opacity:.4}}
+#desk .psClub,#desk .psEgg{background:linear-gradient(116deg,#fff 54%,#e0eff0 54%,#89dcda 100%)}
+.psPortrait{position:absolute;right:6%;bottom:9%;width:3.96em;height:5.72em;background:var(--atlas) var(--column) var(--row)/1200% 800% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 3px #22355646)}
+.psClub .psPortrait+.psPortrait{right:20%;bottom:17%}
+.psHero .psPortrait{right:12%;bottom:22%;font-size:1.8em;filter:drop-shadow(3px 7px 0 #14133361)}
+.psHero.psTown .psHeroArt,.psHero.psHarbor .psHeroArt{background-position:center 43%}
+.psClub .psBadge{position:absolute;height:74%;width:30%;right:6%;top:12%;filter:drop-shadow(0 4px #264357aa);transform:rotate(10deg)}
+#desk .psAwards,#desk .psWall{background:linear-gradient(90deg,#100d31 0%,#100d31bb 35%,transparent 72%),url('./assets/arena/triunfo.webp') center 45%/cover;color:#fff}
+#desk .psArena{background:linear-gradient(90deg,#081b3bd6,transparent),url('./assets/arena/basalto.webp') center 30%/cover;color:#fff}
+#desk .psNext{background:linear-gradient(110deg,#13253f,#25446a);color:#fff}
+#desk .psMap{background:linear-gradient(90deg,#061530ee,#192f46a6),url('./assets/arena/camino-roca.webp') center/cover;color:#fff}
+#desk .psVisual>svg{height:64%;width:33%;position:absolute;right:4%;top:18%;stroke-width:2.1;opacity:.84}
+.psNext .psLegend{max-width:78%}
+.psNext strong{font-size:1.84em}
+.psLinks{display:grid;gap:5px;grid-template-rows:repeat(3,minmax(0,1fr))}
+#desk .psMini{padding:0 .85em;font:700 1.25em/1.1 var(--ps-face);text-transform:uppercase}
+#desk .psMini svg{margin-right:.7em;height:1.1em;width:1.1em}
+#desk .psMini:hover,#desk .psMini:focus{background:var(--ink);color:white}
+.psStarter{grid-area:3/1/4/4;padding:1.4em;justify-content:center;background:linear-gradient(90deg,#fff,#f1f5f7)}
+.psStarter b{font:italic 800 1.8em/1 var(--ps-face);text-transform:uppercase;padding-right:1em}
+.psStarter span{max-width:60%;line-height:1.45;border-left:2px solid var(--red);padding-left:2em}
+#desk .psWall{grid-area:1/1/3/4;background-size:100% 100%,auto 131%;background-repeat:no-repeat;background-position:right center;background-color:#100d31}
+.psWall>div{padding-left:5%;width:40%}
+.psWall strong{font-size:6em;line-height:1}
+.psWall strong em{font-size:.55em;color:#ffda84}
+.psWall small{font:700 1.7em/1 var(--ps-face);text-transform:uppercase;letter-spacing:.05em}
+.psMeter{display:block;width:100%;height:5px;background:#95a6b96e;margin-top:.7em;overflow:hidden}
+.psMeter i{display:block;height:100%;background:#e83149;animation:psFill .65s ease-out;transform-origin:left}
+.psWall .psMeter i{background:var(--ps-cyan)}
+@keyframes psFill{from{transform:scaleX(0)}}
+.psGrid.ps-options{grid-template-rows:repeat(2,minmax(0,1fr))}
+#desk .psOpt .psVisual>svg,#desk .psBook .psVisual>svg{color:#477598;stroke-width:1.5;opacity:.66}
+.psBook .psLegend{width:64%}
+.psOpt .psLegend{max-width:68%}
+#desk .psOpt:hover,#desk .psOpt:focus{background:#162d48;color:#fff}
+#desk .psOpt:hover .psVisual>svg,#desk .psOpt:focus .psVisual>svg{color:var(--ps-cyan)}
+#desk .ps-stadiums{grid-template-rows:1fr}
+#desk .ps-stadiums .psTile{align-items:flex-end;color:white}
+#desk .ps-stadiums .psVisual{background:linear-gradient(0deg,#071930 0,#071930b5 21%,transparent 60%),var(--image) center/cover}
+.psTicker{background:#12243deb;color:white;min-height:0;white-space:nowrap;overflow:hidden}
+.psTicker b{font:700 1.06em/1 var(--ps-face);letter-spacing:.04em;text-transform:uppercase;height:100%;background:var(--red);display:grid;align-items:center;padding:0 1.75em 0 1em;clip-path:polygon(0 0,100% 0,calc(100% - .8em) 100%,0 100%)}
+.psTicker span{margin-left:.9em;text-overflow:ellipsis;overflow:hidden;font-size:.92em}
+.psTail{justify-content:space-between;align-items:center}
+#desk .psExit{font:700 1.15em/1 var(--ps-face);text-transform:uppercase;padding:.28em .58em .28em .22em}
+#desk .psExit svg{margin-right:.3em;width:1em;height:1em}
+.psTail>span{font-size:.88em}
+.psTail kbd{font:700 1.1em/1 var(--ps-face);padding:.2em .48em;border-radius:3px;background:var(--ink);color:white;margin:0 .45em 0 1.5em}
+.psTail>.psTouch,.psTail>.psPad,.withPad .psKeys{display:none}
+.withPad .psPad{display:flex}
+@media(pointer:coarse){.psTail>.psKeys{display:none}#desk:not(.withPad) .psTouch{display:block}.psTail .psExit{min-height:36px}}
+@media(max-width:950px),(max-height:550px){
+ #menu #desk{font-size:clamp(11px,min(1.65vw,3.24vh),15px)}
+ .psShell{height:95%;grid-template-rows:1fr .95fr 6.6fr .7fr;gap:clamp(5px,1.37vh,9px);max-width:180vh}
+ .psGrid{gap:6px}
+ #desk .psTail{position:absolute;right:max(3.6vw,env(safe-area-inset-right));bottom:2.5%;height:7.28%;color:white;z-index:3}
+ #desk .psTail>span{display:none}
+ .psTicker span{max-width:calc(100% - 17em)}
+ #desk .psExit{font-size:1.08em;min-height:29px}
+ #desk nav button{font-size:1.25em;padding:0 1.35em}
+ .psBrand{font-size:1.92em}
+ .psLegend{padding:.86em;margin:0}
+ .psTile strong{font-size:1.67em}
+ .psTile small{margin-top:.24em;font-size:.94em}
+ .psHeroCopy{padding:1.2em}
+ .psHeroCopy strong{font-size:min(5.7vw,10.4vh)}
+ .psHeroCopy small{margin:.42em 0;font-size:1em}
+ .psHeroCopy b{padding:.5em .84em}
+ .psRibbon{top:.92em;left:1.27em;font-size:.86em}
+ .psKick{width:2em;height:1.37em}
+ #desk .psKick svg{height:.86em;width:.86em}
+ .psPortrait{font-size:.77em}
+ .psClub .psPortrait+.psPortrait{right:19%}
+ .psHero .psPortrait{font-size:1.3em}
+ .psNext strong{font-size:1.35em}
+ .psLinks{gap:3px}
+ #desk .psMini{font-size:1.09em}
+ .psWall strong{font-size:4em}
+ .psMeter{margin-top:.43em;height:4px}
+ .psBook .psLegend{width:66%}
+}
+@media(max-height:420px),(max-width:690px){
+ #menu #desk{font-size:clamp(10px,min(1.72vw,3.32vh),13px)}
+ .psShell{max-width:none}
+ #desk .psIdentity small{display:none}
+ .psHead .psStat{font-size:.68em}
+ #desk .psIdentity svg,#desk .psIdentity img{height:1.85em;width:1.85em}
+ .psHeroCopy strong{font-size:min(5.2vw,9.86vh)}
+ .psHeroCopy{padding:.96em}
+ .psLegend{padding:.78em}
+ .psStat:first-of-type{display:none}
+ .psNext small{font-size:.89em}
+ #desk .psRibbon{top:.8em;left:1.08em}
+ .psGrid{gap:5px}
+}
+@media(max-aspect-ratio:6/5){
+ .psShell{max-height:85vw;min-height:260px}
+ #desk nav button{flex:1;padding:0 .25em;text-align:center}
+ .psTail{display:none}
+ .psHeroCopy strong{font-size:5vw}
+ .psLegend strong{font-size:3vw}
+ .psClub .psPortrait+.psPortrait{display:none}
+}
+/* Portada y preparación */
+body #splash{overflow:hidden;background:#0b1c35!important;cursor:pointer;outline:none}
+#splash:before,#splash:after{position:absolute;content:"";left:0;right:0;top:0;bottom:0;pointer-events:none}
+#splash:before{background:linear-gradient(90deg,#081730eb,#0b234597 35%,transparent 68%),url('./assets/arena/portada.webp') 65% 53%/cover;animation:psDrift 16s ease-in-out infinite alternate}
+@keyframes psDrift{to{transform:scale(1.065)}}
+#splash:after{background:linear-gradient(108deg,#0c1d3660 33%,transparent 33%),linear-gradient(108deg,transparent 92%,#ec2943 92% 93%,transparent 93% 94%,#fff 94% 94.5%,transparent 94.5%)}
+#splash #splashLogo{top:20%;left:9%;right:auto;text-align:left;z-index:1;animation:psSlide .55s ease-out both}
+#splash #splashLogo b{font:italic 800 min(13.2vw,19.7vh)/.86 var(--ps-face);letter-spacing:-.018em;background:none;color:white;-webkit-text-stroke:0;-webkit-text-fill-color:currentColor;filter:drop-shadow(0 5px 1px #091b36a0);animation:none;text-transform:uppercase}
+#splashLogo b i{display:block;color:#ffce54}
+#splash #splashLogo small{font:700 min(2.1vw,3.2vh)/1 var(--ps-face);background:none;border:none;letter-spacing:.28em;text-transform:uppercase;color:#fff;padding:0;margin:3.3vh 0 0 .3em}
+#splash #splashContent{position:absolute;z-index:2;top:74%;left:9%;animation:psSlide .52s .27s both}
+#splash #pressStart{font:italic 800 min(3.1vw,4.7vh)/1 var(--ps-face);border:0;box-shadow:5px 5px #08183380;border-radius:0;padding:.6em 1.1em;color:white;background:linear-gradient(115deg,transparent 30%,#fff4 43%,transparent 55%) 120% 0/300% 100%,var(--ps-red);text-transform:uppercase;text-shadow:none;letter-spacing:.015em;animation:psShine 4s infinite}
+#splash #pressStart:before,#wiz .wzLogo:before{display:none}
+@keyframes psShine{0%,60%{background-position:120% 0}100%{background-position:-20% 0}}
+@keyframes psSlide{from{opacity:0;transform:translateX(-4vw)}to{opacity:1;transform:none}}
+#menu #wiz .wzModes,#wiz .wzShelf{display:none!important}
+#menu #wiz{background:linear-gradient(110deg,#132f4b,#0a192f)!important;border:0!important;border-top:5px solid var(--ps-red)!important;border-radius:0!important;box-shadow:0 15px 60px #04183370}
+#menu #wiz .wzHead,#menu #wiz .wzFoot{background:#0b1a30;border-color:#2d4964;box-shadow:none}
+#menu #wiz .wzLogo,#menu #wiz .wzPane h2{font:italic 800 clamp(19px,3.7vh,36px)/1.08 var(--ps-face);text-transform:uppercase;letter-spacing:0;color:white;text-shadow:none}
+#menu #wiz .wzSteps li.on{color:white}
+#menu #wiz .wzSteps li.on i{background:var(--ps-red);border-color:transparent;box-shadow:none;color:white}
+#menu #wiz button,#menu #wiz .card,#menu #wiz select{border-radius:2px!important;box-shadow:none!important}
+#menu #wiz .wzFoot button,#wiz #go,#menu #wiz #wzNext{background:var(--ps-red)!important;color:white!important;border:none!important;font:700 clamp(17px,3.1vh,26px)/1.08 var(--ps-face)!important;text-shadow:none;letter-spacing:.025em;text-transform:uppercase}
+#menu #wiz .wzFoot #wzBack{background:#253f60!important}
+#menu #wiz .wzFoot button:hover,#wiz #go:hover{filter:brightness(1.23)}
+#menu #wiz button:focus-visible{outline:2px solid var(--ps-cyan);outline-offset:1px}
+#menu #wiz .wzPane.on{animation:psSlide .28s ease-out both}
+#menu #wiz .wzLbl{font:700 1.12em var(--ps-face);letter-spacing:.08em;color:#b6d5ed}
+#desk .psFast strong{font-size:1.82em}
+@media(max-height:500px){#desk .psFast strong{font-size:1.58em}}
+@media(prefers-reduced-motion:reduce){#splash:before,#splash #splashLogo,#splash #splashContent{animation:none}}
+.psSetup #setBtn{display:none!important}
+#menu #wiz .wzHead{padding-right:2vw!important}
+#menu #wiz #cols h3{font:700 clamp(16px,2.6vh,24px) var(--ps-face);text-transform:uppercase;color:white;letter-spacing:.03em}
+#menu #wiz #cols .card b{font:700 clamp(16px,2.6vh,22px) var(--ps-face)}
+#menu #wiz #cols .card.on{border-color:var(--ps-cyan)!important}
+#menu #wiz #cols section{border-radius:2px}
+#menu #wiz #wzSum{border:0;border-radius:0;box-shadow:0 4px 0 #051328}
+#menu #wiz #wzSum .tm b,#menu #wiz #wzSum .vs{font:italic 800 clamp(24px,min(3.5vw,6.5vh),49px)/1 var(--ps-face);text-transform:uppercase;letter-spacing:.008em;text-shadow:0 2px 4px #071326}
+#menu #wiz #wzSum .vs{color:white;background:var(--ps-red);padding:.28em .53em;font-size:clamp(17px,4vh,32px);text-shadow:none;animation:psCheer .36s .2s backwards}
+#menu #wiz #wzSum .tm{animation:psIntroLeft .4s ease-out both}
+#menu #wiz #wzSum .tm:last-child{animation-name:psIntroRight}
+#menu #wiz #wzSum .sp{animation:psRise .4s .22s backwards}
+#menu #wiz #wzChips span{font:700 clamp(12px,2.25vh,20px)/1.1 var(--ps-face);text-transform:uppercase;background:#203d5c;border:0;border-radius:0;letter-spacing:.05em;margin:3px}
+#menu #wiz #stadiumPick button{border:2px solid #426280!important;text-align:left;overflow:hidden;transition:transform .2s,border-color .15s}
+#menu #wiz #stadiumPick button:hover{transform:translateY(-3px)}
+#menu #wiz #stadiumPick button.on{border-color:var(--ps-cyan)!important}
+#menu #wiz #stadiumPick button.on:before{background:var(--ps-cyan);color:var(--ps-ink);border:none}
+#menu #wiz #stadiumPick button span:last-child{font:italic 800 clamp(17px,3.6vh,30px)/1 var(--ps-face);text-transform:uppercase}
+#menu #wiz #bdOpen{font-family:var(--ps-text)}
+#menu #wiz .wzLogo:after{content:'';width:.45em;height:.78em;background:var(--ps-red);transform:skew(-13deg);margin-left:.4em}
+#menu #wiz #readyBtn.on{background:#206254!important}
+#menu #desk .psWall{background-image:linear-gradient(90deg,#100d31 0%,#100d31 50%,transparent 78%),url('./assets/arena/triunfo.webp')}
+#menu #desk .psHero:focus .psHeroArt,#menu #desk .psHero:hover .psHeroArt{transform:scale(1.035);transition-duration:1.7s}
+@media(prefers-reduced-motion:reduce){#menu #desk .psHero .psHeroArt{transform:none!important}}
+#preMatch{position:fixed;top:0;bottom:0;left:0;right:0;background:#05162deb;display:grid;place-items:center;z-index:290;isolation:isolate;color:white;font-size:clamp(12px,min(1.42vw,2.4vh),22px)}
+.pmBox{width:min(94vw,147vh,1160px);animation:psSlide .3s both;box-shadow:0 1.3em 5em #010c1c70}
+.pmBox header,.pmBox footer,.pmTeam h3,.pmPlayer,.pmList{display:flex;align-items:center}
+.pmBox header{padding:0 4%;height:19vh;max-height:190px;justify-content:space-between;background:linear-gradient(90deg,#071a34f7,rgba(6,26,53,.45),#091b36d4),var(--image) center 43%/cover,#102441}
+.pmBox header small,.pmBox header strong,.pmBox h3,.pmBox button{font:700 1.22em/1.15 var(--ps-face);text-transform:uppercase;letter-spacing:.025em}
+.pmBox header small{color:var(--ps-cyan)}
+.pmBox header b{display:block;font:italic 800 3.35em/.99 var(--ps-face);text-transform:uppercase}
+.pmList{justify-content:center;background:linear-gradient(115deg,#ecf3f8,#c6d4dd);padding:2.7vh 3.3%}
+.pmTeam{flex:1 1 0;min-width:0;color:var(--ps-ink);background:white;box-shadow:0 .2em 1em #142e461a}
+.pmTeam h3{font:italic 800 2em/1 var(--ps-face);margin:0;padding:0 6%;height:min(9vh,85px);background:var(--ps-ink);border-left:.32em solid var(--team);color:white}
+.pmVs{margin:0 .48em;color:#6c8496;font:italic 800 2em var(--ps-face)}
+.pmPlayer{height:min(12.3vh,120px);padding:0 5%;background:white;box-shadow:inset 0 1px #dee8ef;animation:psSlide .36s var(--delay) backwards}
+.pmPlayer strong,.pmPlayer small,.pmPlayer em{display:block;font:700 1.46em/1 var(--ps-face);text-transform:uppercase}
+.pmPlayer small{color:#54697e;font-size:.94em;letter-spacing:.045em;margin-bottom:.23em}
+.pmPlayer em{margin-left:auto;font-size:1.15em}
+.pmAvatar{position:relative;display:grid;place-items:center;width:min(12vh,8vw,120px);height:100%;margin-right:3%}
+.pmAvatar b{display:grid;place-items:center;font:700 1.18em var(--ps-face);width:2.3em;height:2.3em;border-radius:50%;background:#e1edf6;color:#345578}
+.pmAvatar.loaded b{display:none}
+.pmAvatar img{position:absolute;top:-7%;left:-7%;width:114%;height:114%;object-fit:contain;image-rendering:pixelated}
+.pmBox footer{background:var(--ps-ink);padding:2.4vh 3.3%}
+.pmBox button{padding:0 1.4em;height:max(34px,min(8.8vh,76px));background:#284666;color:white;border-radius:0;box-shadow:none;border:none;cursor:pointer}
+.pmBox #pmTeam{margin-left:1vw}
+.pmBox #pmGo{background:var(--ps-red);margin-left:auto}
+.pmBox button:hover,.pmBox button:focus{outline:2px solid white;outline-offset:1px;filter:brightness(1.12)}
+@media(max-height:430px),(max-width:760px){#preMatch{font-size:clamp(10px,min(1.5vw,3.2vh),14px)}.pmBox{width:92vw}.pmBox header b{font-size:2.6em}.pmPlayer{padding:0 3%}.pmPlayer strong{font-size:1.34em}.pmPlayer em{font-size:1.1em}.pmAvatar b{font-size:1em}.pmVs{margin:0 .28em}}
+@media(prefers-reduced-motion:reduce){.pmPlayer,.pmBox{animation:none}}
+/* Tercio inferior y celebración del gol */
+.psScored #msg,.psScored #toast,.psResult #msg,.psResult #touch,.psResult #toast,.psResult #setBtn,.psResult #subBtn,.psResult #chg,.psScored #pokeCard{display:none!important}
+#psGoal{position:fixed;left:50%;bottom:9%;z-index:34;pointer-events:none;transform:translateX(-50%);font-size:clamp(13px,min(1.42vw,2.48vh),25px)}
+.psGoalBand{display:flex;position:relative;align-items:center;box-shadow:0 .45em 1.6em #0719337a;overflow:hidden;animation:psOpenBand .4s cubic-bezier(.25,1,.3,1) both;background:white;color:var(--ps-ink);text-transform:uppercase;white-space:nowrap;transform:skew(-8deg)}
+.psGoalBand>*{font:italic 800 3.1em/1 var(--ps-face);display:flex;height:1.91em;align-items:center;justify-content:center;padding:0 .46em}
+.psGoalBand>strong{background:var(--ps-red);color:white;animation:psCheer .42s .13s backwards}
+.psGoalBand>div{display:flex;flex-direction:column;align-items:flex-start;padding:0 .5em;min-width:5.2em;border-bottom:.12em solid var(--club)}
+.psGoalBand small,.psGoalBand b{font:700 .339em var(--ps-face);letter-spacing:.03em;transform:skew(8deg)}
+.psGoalBand b{font:italic 800 .74em/1 var(--ps-face)}
+.psGoalBand>span{background:var(--ps-ink);color:white}
+.psGoalBand i,.psBoard i{font-style:normal;color:#93a5bb;margin:0 .15em}
+.psGoalBand:after{content:"";position:absolute;top:0;left:-50%;width:24%;height:100%;background:linear-gradient(90deg,transparent,#fff7,transparent);transform:skew(-20deg);animation:psSweep .58s .29s forwards}
+@keyframes psSweep{to{left:130%}}
+@keyframes psOpenBand{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0)}}
+@keyframes psCheer{from{transform:scale(1.48);opacity:0}65%{transform:scale(.94)}to{transform:scale(1)}}
+/* Final del encuentro */
+body #end,#league .psCeremony{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;height:100%;margin:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:#0a1b32!important;box-sizing:border-box;padding:0;overflow:hidden}
+body #end{z-index:94;align-items:stretch}
+#league .psCeremony{z-index:5;display:block}
+#psFinal{width:100%;height:100%}
+.psWon{position:relative;width:100%;height:100%;overflow:hidden;text-align:left;color:white;font:700 min(1.6vw,2.55vh)/1 var(--ps-face);isolation:isolate}
+.psPitch,.psWon:before,.psWon:after,.psParty{position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none}
+.psPitch{background:var(--image) 50% 43%/cover;animation:psPush 5s cubic-bezier(.14,.64,.3,1) both}
+.psWin .psPitch{background-image:url('./assets/arena/triunfo.webp');background-position:62% 49%}
+.psDraw .psPitch,.psLoss .psPitch{filter:saturate(.58);background-position:center center}
+.psWon:before,.psWon:after{content:"";z-index:1}
+.psWon:before{background:linear-gradient(0deg,#08172e 0%,#08173040 19%,transparent 46%),linear-gradient(90deg,#051126fb 0%,#091c38dd 29%,#091c38aa 44%,#0a193536 64%,transparent 85%)}
+.psWon:after{background:linear-gradient(109deg,#19375255 41%,transparent 41%),linear-gradient(109deg,transparent 46%,#ffffff0a 46% 47%,transparent 47%);animation:psSlide .55s both}
+.psContent{position:absolute;z-index:3;top:17%;left:max(6vw,env(safe-area-inset-left));width:52%;text-transform:uppercase}
+.psMeta{font:700 1.14em var(--ps-face);letter-spacing:.085em;border-left:.26em solid var(--ps-red);padding:.18em .72em;animation:psSlide .43s both}
+.psTitle{font:italic 800 7.3em/.94 var(--ps-face);color:white;letter-spacing:-.015em;margin:.088em 0 .22em;text-shadow:0 .045em 0 #07152e99;animation:psCheer .47s .08s cubic-bezier(.24,.84,.23,1) backwards;transform-origin:left center}
+.psWin .psTitle{color:#ffdb72}
+.psBoard{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;width:100%;background:#f7fbff;color:var(--ps-ink);box-shadow:0 .35em .8em #04132b55;animation:psOpenBand .45s .26s backwards}
+.psBoard b,.psBoard strong{display:flex;justify-content:center;align-items:center}
+.psBoard b{font:italic 800 1.65em/1 var(--ps-face);letter-spacing:-.01em;border-bottom:.22em solid var(--side);padding:.37em .2em .24em;text-align:center;overflow-wrap:anywhere;min-width:0}
+.psBoard strong{font:italic 800 3.2em/1 var(--ps-face);color:white;background:var(--ps-ink);padding:.28em .5em;white-space:nowrap}
+.psPost{display:flex;align-items:center;margin-top:1em;font:700 1.43em/1 var(--ps-face);letter-spacing:.04em;text-shadow:0 2px 2px #0d183a;animation:psSlide .5s .53s both}
+.psMedal{display:inline-flex;margin-right:.56em;animation:psSpin 1.3s .4s both}
+#league .psMedal svg{width:2em;height:2em}
+.psParty{z-index:2;overflow:hidden}
+.psParty i{position:absolute;top:-6vh;width:clamp(4px,.46vw,10px);height:clamp(7px,.85vw,18px);animation:psDrop linear 2 both}
+.psPodium{position:absolute;bottom:18%;right:8.5%;display:flex;justify-content:center;align-items:end;z-index:4;animation:psRise .5s .49s backwards}
+.psPodium span{display:grid;place-items:center;position:relative;width:min(9.2vw,15.8vh);height:min(9.2vw,15.8vh);--offset:.86s}
+.psPodium span:nth-child(2){--offset:1.03s}
+.psPodium span:nth-child(3){--offset:1.2s}
+.psPodium span:before{content:"";position:absolute;width:80%;height:18%;bottom:6%;background:#040c24aa;box-shadow:0 .2em .75em #04132b87;border-radius:50%}
+.psPodium img,.psPodium canvas{position:relative!important;display:block;max-width:100%;height:100%;width:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px #07182d80);animation:psBounce 1.4s var(--offset) 4}
+.psActions{display:flex;position:absolute;align-items:center;bottom:0;left:0;right:0;min-height:14.7vh;background:#09192ffa;z-index:6;padding:0 max(6vw,env(safe-area-inset-left));border-top:1px solid #7fbbdf45;animation:psRise .39s .35s backwards}
+body #end .psActions button,#league .psActions button{font:700 clamp(16px,min(1.95vw,3.6vh),31px)/1 var(--ps-face)!important;letter-spacing:.02em;padding:0 1.55em;height:clamp(37px,9.1vh,80px);color:white!important;border:0!important;box-shadow:none!important;background:#233d5d!important;cursor:pointer;text-transform:uppercase;border-radius:0!important;text-shadow:none;transform:none}
+body #end .psActions #re,#league .psActions #psContinue{background:var(--ps-red)!important}
+#end .psActions button[hidden]{display:none!important}
+#end .psActions button+button{margin-left:1vw}
+#end .psActions #psHome{margin-left:auto}
+body #end .psActions button:hover,#league .psActions button:hover{filter:brightness(1.25)}
+.psActions button:focus-visible{outline:2px solid white;outline-offset:2px}
+#end #newTrophies{left:auto;right:6vw;top:auto;bottom:110%;max-width:45vw;transform:none;padding:.52em .9em;border:none;border-left:4px solid #ffd361;background:#081a34dd;color:#ffe699;font:700 clamp(12px,2.5vh,20px) var(--ps-face);text-transform:uppercase;letter-spacing:.045em;border-radius:0;animation:psSlide .41s .68s both}
+#league .psAwards .lgResults .lgMember{animation:psRise .36s backwards}
+#league .psAwards .lgResults .lgMember:nth-child(2n){animation-delay:.08s}
+#league .psAwards .lgResults .lgMember:nth-child(n+3){animation-delay:.13s}
+#league .psAwards .lgResults .lgMember:nth-child(n+5){animation-delay:.23s}
+#league .lgBar button[data-act="pre"]{color:white;background:var(--ps-red);border-color:transparent}
+@keyframes psRise{from{transform:translateY(30%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes psPush{from{transform:scale(1.14)}to{transform:scale(1)}}
+@keyframes psSpin{from{transform:rotateY(360deg) scale(.3)}65%{transform:rotateY(0deg) scale(1.13)}to{transform:scale(1)}}
+@keyframes psDrop{0%{transform:translate(0,0) rotateX(0) rotate(0)}100%{transform:translate(var(--drift),112vh) rotateX(810deg) rotate(650deg)}}
+@keyframes psBounce{0%,28%,55%,100%{transform:translateY(0)}14%{transform:translateY(-24%)}41%{transform:translateY(-14%)}}
+@media(max-height:500px),(max-width:760px){
+ #psGoal{font-size:min(1.55vw,3vh);bottom:15%}
+ .psContent{left:5%;width:54%;top:14%}
+ .psWon{font-size:min(1.66vw,2.86vh)}
+ #end .psActions button,#league .psActions button{padding:0 1em!important;font-size:clamp(13px,2vw,17px)!important}
+ .psActions{min-height:16vh;padding:0 5%}
+ .psBoard strong{padding:.27em .36em}
+ .psPodium{bottom:22%}
+}
+@media(prefers-reduced-motion:reduce){
+ #psGoal *,#psGoal :after,.psWon *,.psWon:after,.psActions,#league .psAwards .lgResults .lgMember,#end #newTrophies{animation:none!important}
+}
+/* Entrada de los equipos. El césped permanece libre alrededor del túnel. */
+body.psEntering #keys,body.psEntering #powerHud,body.psEntering #bars,body.psEntering #touch,body.psEntering #top,body.psEntering #clock,body.psEntering #pokeCard,body.psEntering #mini,body.psEntering #envChip,body.psEntering #subBtn,body.psEntering #chg,
+body.psScored #bars,body.psScored #keys,body.psScored #powerHud,body.psScored #subBtn,body.psScored #chg,body.psScored #touch [data-a]:not([data-a="shoot"]){visibility:hidden!important}
+body.psScored #psGoal{bottom:9%}
+#psIntro{font-size:clamp(10px,min(1.6vw,2.9vh),28px);width:min(63vw,98vh,1110px);top:67%!important;z-index:31!important;filter:none!important}
+.psIntroTeams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);box-shadow:0 .35em .8em #05162b55;transform:skew(-6deg);overflow:hidden}
+.psIntroTeams b,.psIntroTeams i{display:flex;justify-content:center;align-items:center;min-height:2.3em;font:italic 800 1.97em/1 var(--ps-face);text-transform:uppercase;padding:.26em .62em}
+.psIntroTeams b{background:#f7fbff;color:#102440;border-left:.4em solid var(--club);white-space:normal;overflow-wrap:anywhere;animation:psIntroLeft .56s .12s cubic-bezier(.22,.7,.3,1) backwards}
+.psIntroTeams b:last-child{border-left:0;border-right:.4em solid var(--club);animation-name:psIntroRight}
+.psIntroTeams i{z-index:2;color:white;background:#ed2443;animation:psCheer .5s .4s backwards}
+.psIntroVenue{display:inline-block;background:#0a1b33;color:white;padding:.47em 1.33em;font:700 1.06em/1 var(--ps-face);text-transform:uppercase;letter-spacing:.075em;animation:psRise .42s .58s backwards}
+@keyframes psIntroLeft{from{transform:translateX(-100%)}}
+@keyframes psIntroRight{from{transform:translateX(100%)}}
+#psCount{left:0;right:0;top:0;bottom:0;font:italic 800 min(20vw,32vh)/1 var(--ps-face)!important;text-shadow:0 .04em #0a1837!important}
+#psCount span{position:relative;isolation:isolate;color:white!important;padding:0 .15em}
+#psCount span:before{content:"";position:absolute;top:11%;left:-20%;right:-20%;bottom:4%;z-index:-1;transform:skew(-13deg);background:linear-gradient(90deg,#eb2945 7%,#10223ded 7%);box-shadow:.04em .03em #06142755}
+#psCount[data-count="GO!"] span:before{background:#ed2443}
+#psCount[data-count="1"] span,#psCount[data-count="3"] span{animation:psSignal .42s ease-out}
+#psCount[data-count="2"] span,#psCount[data-count="GO!"] span{animation:psCheer .41s ease-out}
+@keyframes psSignal{from{opacity:.2;transform:scale(1.4)}to{opacity:1;transform:scale(1)}}
+@media(max-height:440px){
+ #psIntro{width:63vw;top:68%!important}
+ body.psScored #psGoal{font-size:min(1.45vw,2.85vh)}
+ body.psScored #psGoal .psGoalBand>div{min-width:4em}
+}
+@media(prefers-reduced-motion:reduce){#psIntro *,body #psCount span{animation:none!important;transition:none!important;transform:none!important}}
+body.psEntering #powerBtn,body.psScored #powerBtn,body.psScored #mini,body.psScored #pickupHUD,body.psResult #powerBtn{visibility:hidden!important}
+#menu #wiz .card:focus-visible,#menu #wiz select:focus-visible,#menu #wiz button:focus-visible{outline:3px solid white;outline-offset:-3px}
+#menu #wiz .wzHead{min-width:0}
+#menu #wiz .wzSteps li,#menu #wiz .wzSteps li i{cursor:pointer}
+#menu #wiz #netLeaveBtn{background:#223e61!important;border:0!important;border-left:3px solid var(--ps-red)!important;color:white!important;font:700 1.12em var(--ps-face);text-transform:uppercase}
+#menu #wiz #netBar{background:#081b35;border:1px solid #317e8b;border-radius:0;box-shadow:none}
+#menu #wiz .nbCode{color:#ffe083;font:700 1.14em var(--ps-face)}
+#menu #wiz #cols .card:focus{outline:2px solid white;outline-offset:-3px}
 </style></head><body>
 </div>
 <div id="vig"></div><div id="flash"></div><canvas id="mini" width="176" height="106"></canvas><div id="envChip"></div><div id="netChip"></div>
@@ -1635,9 +2009,9 @@ body.netHost .wzShelf,body.netGuest .wzShelf{display:none}
 <div class="onBtns"><button id="onLeave" type="button" class="ghost">Cancelar</button><button id="onClose" type="button">Cerrar</button></div>
 <p class="onNote">El anfitrión crea la sala y comparte el código; el invitado lo escribe y se une. Si falla la conexión directa, se usa el servidor del juego. <a href="/api/room" target="_blank" rel="noopener" style="color:#95eaff">Probar conexión</a></p></div></div>
 <div id="l4hud"></div>
-<div id="end"><div id="newTrophies" role="status" hidden></div><button id="re">Revancha</button><button id="ch2">Cambiar equipos</button></div>
-<div id="splash" role="button" tabindex="0" aria-label="Pulsa una tecla para jugar"><div id="splashLogo"><b>POKÉ STRIKERS</b><small>FÚTBOL ARCADE POKÉMON</small></div><div id="splashContent"><div id="pressStart">PULSA UNA TECLA PARA JUGAR</div></div></div>
-<div id="menu"><div id="menuMonsters" aria-hidden="true"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/130.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png"></div><h1>Poké Strikers</h1><div>⚽ ELIGE TU LIGA · ARMA TU ONCE · DOMINA LA CANCHA</div><div id="tabs"></div>
+<aside id="psGoal" role="status" hidden></aside><section id="preMatch" role="dialog" aria-modal="true" aria-label="Previa del partido" hidden></section><div id="end" role="dialog" aria-modal="true" aria-label="Resultado del partido"><section id="psFinal"></section><div class="psActions"><div id="newTrophies" role="status" hidden></div><button id="re">Revancha</button><button id="ch2">Cambiar equipos</button><button id="psHome">Inicio</button></div></div>
+<div id="splash" role="button" tabindex="0" aria-label="Entrar al menú"><div id="splashLogo"><b>Poké <i>Strikers</i></b><small>Fútbol arcade</small></div><div id="splashContent"><div id="pressStart">Entrar al menú ›</div></div></div>
+<div id="menu"><section id="desk" hidden aria-label="Central de Poké Strikers"></section><div id="menuMonsters" aria-hidden="true"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/130.png"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png"></div><h1>Poké Strikers</h1><div>⚽ ELIGE TU LIGA · ARMA TU ONCE · DOMINA LA CANCHA</div><div id="tabs"></div>
 <div class="pickLbl" id="modeLbl">MODO LOCAL</div><div id="modePick"><button type="button" data-mode="1" class="on">🎮 1 jugador</button><button type="button" data-mode="4">👥 2 vs 2 · 4 jugadores</button></div>
 <div id="l4Cfg"><div class="l4row"><b style="color:#ffd23f">P1 · Eq.1</b><select id="l4s0"></select></div><div class="l4row"><b style="color:#7dff8a">P2 · Eq.1</b><select id="l4s1"></select></div><div class="l4row"><b style="color:#66e0ff">P3 · Eq.2</b><select id="l4s2"></select></div><div class="l4row"><b style="color:#ff7ad9">P4 · Eq.2</b><select id="l4s3"></select></div>
 <small id="l4Warn"></small><small><b>Teclado A:</b> WASD mover · Shift correr · F tiro (mantén) · G pase · T pase aéreo · R placaje · Q poder<br><b>Teclado B:</b> Flechas mover · Shift der. correr · / tiro (mantén) · . pase · , pase aéreo · ; placaje · P poder<br><b>Mando:</b> stick mover · LB correr · RT tiro (mantén) · A pase · RB pase aéreo · B placaje · Y poder<br>Cada jugador maneja a su Pokémon fijo; un puesto en «CPU» (o con el mando desconectado) lo juega la IA. Con un solo teclado, para 4 humanos conviene usar mandos: algunos teclados no registran tantas teclas a la vez. No funciona en online.</small></div>
@@ -1772,13 +2146,13 @@ function drawMenu(){
  if(!L[lg])lg='Kanto';
  $('tabs').innerHTML='';Object.keys(L).forEach(k=>{const b=document.createElement('button');b.textContent=(['Kanto','Johto','Hoenn','Sinnoh'].includes(k)?'Liga ':'')+k;b.className=k==lg?'on':'';b.onclick=()=>{lg=k;drawMenu()};$('tabs').appendChild(b)});
  [0,1].forEach(s=>{const g=$('g'+s);g.innerHTML='';
-  if(lg==='Personalizado'){const nw=document.createElement('div');nw.className='card newCard';nw.innerHTML='<b>➕ Armar equipo</b><small>Elige tus 6 Pokémon</small>';nw.onclick=()=>openBuilder(null);g.appendChild(nw)}
-  for(const n in L[lg]){const T=L[lg][n],k=lg+'|'+n,c=document.createElement('div');c.className='card'+(sel[s]==k?' on':'');
+  if(lg==='Personalizado'){const nw=document.createElement('div');nw.className='card newCard';nw.tabIndex=0;nw.setAttribute('role','button');nw.innerHTML='<b>➕ Armar equipo</b><small>Elige tus 6 Pokémon</small>';nw.onclick=()=>openBuilder(null);g.appendChild(nw)}
+  for(const n in L[lg]){const T=L[lg][n],k=lg+'|'+n,c=document.createElement('div');c.className='card'+(sel[s]==k?' on':'');c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-pressed',String(sel[s]===k));
    c.style.setProperty('--club',hex(T.c));c.style.borderColor=sel[s]==k?hex(T.c):'transparent';
    const im=(i,x)=>`<img src="${spr(i)}" alt="" onerror="this.style.display='none'">`;
    c.innerHTML=`<b style="color:${hex(T.c)}">${n}</b>${lg==='Personalizado'?'<button type="button" class="editBtn">✏️</button>':''}<small>${T.t} · 3+3</small><div>${T.p.slice(0,3).map(im).join('')}</div><div class="bn">${T.p.slice(3).map(im).join('')}</div>`;
    const eb=c.querySelector('.editBtn');if(eb)eb.onclick=e=>{e.stopPropagation();openBuilder(n)};
-   c.onclick=()=>{sel[s]=k;if(typeof netTeamChanged==='function')netTeamChanged(s);drawMenu();if(typeof showMenuPreview==='function')showMenuPreview()};g.appendChild(c)}});
+   c.onclick=()=>{const focused=document.activeElement===c;sel[s]=k;if(typeof netTeamChanged==='function')netTeamChanged(s);drawMenu();if(focused)g.querySelector('.card.on')?.focus({preventScroll:true});if(typeof showMenuPreview==='function')showMenuPreview()};g.appendChild(c)}});
 }
 drawMenu();
 
@@ -1814,20 +2188,20 @@ volcanoLoading.setAttribute('role','status');volcanoLoading.setAttribute('aria-l
 volcanoLoading.style.cssText='position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:#1b1024;overflow:hidden;';
 volcanoLoading.innerHTML='<img src="./assets/volcano-loading-hd.webp?v=volcan-hd-1280-v1" alt="Estadio Volcán, fortaleza de obsidiana y volcán en erupción" style="width:100%;height:100%;object-fit:contain;image-rendering:auto">';
 document.body.appendChild(volcanoLoading);
-const countdownScreen=document.createElement('div');
+const countdownScreen=document.createElement('div');countdownScreen.id='psCount';
 countdownScreen.setAttribute('aria-live','assertive');
 countdownScreen.style.cssText='position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;pointer-events:none;font:1000 clamp(86px,18vw,250px) system-ui,sans-serif;color:#fff2cb;text-shadow:0 10px 0 #36213c,0 16px 22px #000c,0 0 33px #ff9c51;letter-spacing:5px';
 countdownScreen.innerHTML='<span style="transform:scale(1);transition:transform .16s ease-out"></span>';
 document.body.appendChild(countdownScreen);
 function setVolcanoLoading(on){volcanoLoading.style.display=on?'flex':'none';}
-function matchCountdownStop(){matchCountdown=-1;matchGoSound=false;countdownScreen.style.display='none';}
-function matchCountdownStart(){matchCountdown=3.55;matchGoSound=false;countdownScreen.style.display='flex';countdownScreen.firstElementChild.textContent='1';}
+function matchCountdownStop(){document.body.classList.remove('psEntering');matchCountdown=-1;matchGoSound=false;countdownScreen.style.display='none';}
+function matchCountdownStart(){document.body.classList.add('psEntering');matchCountdown=3.55;matchGoSound=false;countdownScreen.style.display='flex';countdownScreen.firstElementChild.textContent='1';countdownScreen.dataset.count='1';}
 function matchCountdownTick(dt){
  if(matchCountdown<0)return;
  matchCountdown=Math.max(0,matchCountdown-dt);
  const label=matchCountdown>2.55?'1':matchCountdown>1.55?'2':matchCountdown>.55?'3':'GO!';
  const el=countdownScreen.firstElementChild;
- if(el.textContent!==label){el.textContent=label;el.style.transform='scale(1.27)';}
+ if(el.textContent!==label){el.textContent=label;countdownScreen.dataset.count=label;el.style.transform='scale(1.27)';}
  else el.style.transform='scale(1)';
  if(label==='GO!'){
   el.style.color='#ffe07d';
@@ -1887,15 +2261,16 @@ function finishPlayersEntrance(){
 const stadiumIntro=document.createElement('div');
 stadiumIntro.setAttribute('aria-hidden','true');
 stadiumIntro.style.cssText='position:fixed;left:50%;top:24%;transform:translate(-50%,0) scale(1.05);z-index:9;pointer-events:none;display:none;opacity:0;text-align:center;white-space:nowrap;filter:drop-shadow(0 3px 3px #1119);';
-stadiumIntro.innerHTML='<div id="introStageTitle" style="display:inline-block;padding:10px 24px;background:#243651dc;border:3px solid #eed49b;border-radius:10px;box-shadow:0 5px 0 #131f37a0;color:#ffe8af;font:bold clamp(17px,3.3vw,38px) system-ui,sans-serif;letter-spacing:2px">🏟️ ESTADIO CIUDAD</div><div style="color:#fff5d9;font:700 clamp(11px,1.7vw,18px) system-ui,sans-serif;margin-top:10px;letter-spacing:3px">POKÉ STRIKERS</div>';
+stadiumIntro.id='psIntro';
 document.body.appendChild(stadiumIntro);
 function showStadiumIntro(){
  matchCountdownStop();
- const title=$('introStageTitle');
- if(title){title.textContent=stadiumMode==='volcano'?'🌋 ESTADIO VOLCÁN':stadiumMode==='glacier'?'❄️ ESTADIO GLACIAR':'🏟️ ESTADIO CIUDAD';
- title.style.background=stadiumMode==='volcano'?'#472c3be8':stadiumMode==='glacier'?'#2a5576e8':'#243651dc';
- title.style.borderColor=stadiumMode==='volcano'?'#ffb05b':stadiumMode==='glacier'?'#b7f4ff':'#eed49b';}
- stadiumIntro.style.top='69%'; // Deja a la vista la entrada central.
+ const stage=stadiumMode==='volcano'?'Volcán':stadiumMode==='glacier'?'Glaciar':'Ciudad';
+ const order=LT()?[1,0]:[0,1];
+ const ribbon=i=>'<b style="--club:'+hex(cols[i])+'">'+Desk.mask(names[i])+'</b>';
+ const tab=leagueRun?'Campaña · '+leagueRun.stage.place:netOn()?'Online':L4.on?'2 vs 2 local':'Partido rápido';
+ stadiumIntro.innerHTML='<div class="psIntroTeams">'+ribbon(order[0])+'<i>VS</i>'+ribbon(order[1])+'</div><div class="psIntroVenue">'+Desk.mask(tab)+' &nbsp; / &nbsp; Estadio '+stage+' &nbsp; · &nbsp; '+stadiumWeatherTitle(stadiumMode,WXk)[1]+'</div>';
+ document.body.classList.add('psEntering');
  cameraTopMix=0;camIntroLeft=CAM_INTRO_SECONDS;cam.zoom=matchView.intro;
  targetZoom2D=cam.zoom;cam.updateProjectionMatrix();
  stadiumIntro.style.display='block';stadiumIntro.style.opacity='0';
@@ -3247,7 +3622,7 @@ function makeLootArt(types,fall,expire){
  };
 }
 
-function kickoff(){if(leagueRun){leagueRun.pass=null;leagueRun.fireShot=null;lastGoalShooter=null}Terrain.reset();Loot.restart();powerLens=null;B={x:0,z:0,vx:0,vz:0,o:null,tg:null,sup:false,h:0,vh:0,sx0:0,fk:false};SK=null;FK=null;FKV=null;FOUL.n=0;FOUL.t=-1;CTL[0]=CTL[1]=null;CTLLOCK[0]=CTLLOCK[1]=0;
+function kickoff(){lastGoalShooter=null;if(leagueRun){leagueRun.pass=null;leagueRun.fireShot=null}Terrain.reset();Loot.restart();powerLens=null;B={x:0,z:0,vx:0,vz:0,o:null,tg:null,sup:false,h:0,vh:0,sx0:0,fk:false};SK=null;FK=null;FKV=null;FOUL.n=0;FOUL.t=-1;CTL[0]=CTL[1]=null;CTLLOCK[0]=CTLLOCK[1]=0;
  P.forEach(p=>{p.stun=p.cd=p.lunge=0;p.skill=p.dive=0;p.seen=false;p.x=p.k?(p.t?HX-1.9:-HX+1.9):(p.t?7:-7);p.z=p.k?0:p.hz;p.px=p.x;p.pz=p.z});B.px=0;B.pz=0}
 function hud(){$('score').textContent=score[0]+' : '+score[1];[0,1].forEach(i=>{$('n'+i).innerHTML=(CREST[i]?'<img class="crest" src="'+CREST[i]+'" alt="">':'')+'<span>'+names[i]+'</span>';$('n'+i).style.setProperty('--club',hex(cols[i]))})}
 let tt=0;function toast(s){$('toast').textContent=s;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',1400)}
@@ -3292,7 +3667,7 @@ function celebrationWalk(){
  p.x=cl(p.x+p.fx*speed,-HX+2,HX-2);
  p.z=cl(p.z+p.fz*speed,-HZ+2,HZ-2);
 }
-function beginGoalCelebration(team,scorer,remote=false){
+function beginGoalCelebration(team,scorer,remote=false,credit=true){
  Loot.clear();
  Terrain.reset();
  const candidate=scorer&&scorer.t===team?scorer:(lastGoalShooter&&lastGoalShooter.t===team?lastGoalShooter:null);
@@ -3301,12 +3676,15 @@ function beginGoalCelebration(team,scorer,remote=false){
  goalCelebration={player,jumpT:-1,hasJumped:false,elapsed:0,
   netSide:team===0?1:-1,netZ:cl(B.z,-GW,GW),netY:.6+(B.h||0)};
  $('top').dataset.scored=String(team);player.mv=false;
+ Broadcast.goal(team,credit?candidate:null);
+ powerLens=null;
  cameraCue={kind:'goal',t:0,player};
  const shootButton=document.querySelector('#touch button[data-a="shoot"]');
  if(shootButton){shootButton.textContent='↑ SALTAR';shootButton.classList.add('celebrateJump');shootButton.setAttribute('aria-label','Saltar durante la celebración');}
- if(!remote&&NET.role==='host'&&NET.open)NET.evq.push(['goalcam',P.indexOf(player),team]);
+ if(!remote&&NET.role==='host'&&NET.open)NET.evq.push(['goalcam',P.indexOf(player),team,!!candidate]);
 }
 function finishGoalCelebration(){
+ if(window.psDashboard)Broadcast.clearGoal();
  delete $('top').dataset.scored;
  const shootButton=document.querySelector('#touch button[data-a="shoot"]');
  if(shootButton){shootButton.textContent='TIRO';shootButton.classList.remove('celebrateJump');shootButton.setAttribute('aria-label','Tiro');}
@@ -3690,7 +4068,7 @@ function update(){
  if(FK&&FK.hold>0){if(--FK.hold===0){$('msg').textContent='';sfx('whistle')}return}   // pausa de la falta
  if(FK&&B.o!==FK.p){FK=null;FKV=null}                                                 // el balón salió (pase)
  if(FKV&&FKV.phase==='fly'&&(tickN>FKV.endT||B.o))FKV=null
- if(time<=0){if(!over){over=true;sfx('whistleEnd');if(leagueRun){Adventure.settle();return}Trophies.settle();$('msg').style.color='#fff';$('msg').textContent=score[0]>score[1]?'¡VICTORIA!':score[0]<score[1]?'DERROTA':'EMPATE';$('end').style.display='flex'}return}
+ if(time<=0){if(!over){over=true;sfx('whistleEnd');Broadcast.record();if(leagueRun){Adventure.settle();return}Trophies.settle();$('msg').style.color='#fff';$('msg').textContent=score[0]>score[1]?'¡VICTORIA!':score[0]<score[1]?'DERROTA':'EMPATE';$('end').style.display='flex';Broadcast.end()}return}
  time--;tickN++;Terrain.tick();Loot.tick();if(leagueRun)Adventure.tick();P.forEach(q=>{if(q.skill>0)q.skill--});let u=null,ru=null,hum=null;if(L4.on)hum=l4Tick();else{u=user();const[ax,az]=axes(),run=held('sprint')&&sta>.02&&(ax||az);
  sta=run?sta-.012*(u.endu||1):Math.min(1,sta+.006*(u.regen||1));if(!FK)move(u,ax,az,run?1.6:1);else if(FK.hold<=0)fkTick(ax);
  if(B.o===u&&shootArmed&&held('shoot'))charge=Math.min(1.2,charge+1/50*(u.chg||1)*Loot.fast(u));else if(B.o!==u){shootArmed=false;charge=0}
@@ -3739,13 +4117,13 @@ document.querySelectorAll('#touch button[data-a]').forEach(b=>{const a=b.dataset
  const up=e=>{e.preventDefault();if(!virt[a])return;virt[a]=false;if(!held(a))actUp(a)};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',e=>{if(e.buttons===0)up(e)})});
 
-// La selección de equipos es la pantalla inicial. Los jugadores aparecen al pulsar ¡Jugar!.
+// La portada conduce al menú. Solo una confirmación inicia el partido.
 let splashActive=true;
 $('menu').style.display='none';$('splash').style.display='flex';
-function leaveSplash(){if(!splashActive)return;splashActive=false;$('splash').style.display='none';$('menu').style.display='flex';showMenuPreview()}
+function leaveSplash(){if(!splashActive)return;splashActive=false;$('splash').style.display='none';$('menu').style.display='flex';Desk.show()}
 $('splash').addEventListener('click',leaveSplash);
 $('splash').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();leaveSplash()}});
-addEventListener('keydown',function splashKey(e){if(splashActive&&!$('cfg').classList.contains('open')){e.preventDefault();leaveSplash();keys[e.code]=false}},true);
+addEventListener('keydown',function splashKey(e){if(splashActive&&!$('cfg').classList.contains('open')){e.preventDefault();e.stopImmediatePropagation();leaveSplash();keys[e.code]=false}},true);
 // También se puede avanzar con cualquier botón del mando Xbox.
 let splashPadPrev=[];function pollSplashPad(){if(!splashActive)return;try{const gp=Array.from(navigator.getGamepads?.()||[]).find(g=>g&&g.connected);if(gp){const now=gp.buttons.map(b=>!!(b&&(b.pressed||(b.value||0)>.45)));if(now.some((v,i)=>v&&!splashPadPrev[i]))leaveSplash();splashPadPrev=now}}catch(e){}}
 
@@ -3856,6 +4234,7 @@ function l4Tick(){
 
 // ---------- flujo ----------
 async function start(){
+ Desk.hide();Broadcast.reset();
  const token=++matchStartToken,loadingSince=performance.now();
  audioInit();ready=false;over=false;trClear();stormReset();pitchU.wear.value=.38;document.body.classList.add('playing');$('menu').style.display='none';$('splash').style.display='none';$('end').style.display='none';$('msg').style.color='#fff';$('msg').textContent='CARGANDO…';
  matchCountdownStop();setVolcanoLoading(stadiumMode==='volcano');
@@ -3876,8 +4255,10 @@ async function start(){
 }
 // Online: la partida (y la revancha) solo empieza cuando AMBOS jugadores confirman "Listo".
 $('go').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};$('re').onclick=()=>{if(netOn())setReady(!NET.myReady);else start()};
-const toMenu=(fromNet)=>{if($('cfg').classList.contains('open'))openCfg(false);matchStartToken++;Terrain.reset();Loot.clear();$('pickupHUD').hidden=true;stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';if(leagueRun){setVolcanoLoading(false);Adventure.returnHub();return}showMenuPreview();if(window.wizGo)wizGo(2)};
-$('chg').onclick=()=>{if(leagueRun){if(ready){openCfg(true);cfgPage(6)}}else toMenu()};$('ch2').onclick=toMenu;
+const toMenu=(fromNet)=>{Broadcast.reset();if($('cfg').classList.contains('open'))openCfg(false);matchStartToken++;Terrain.reset();Loot.clear();$('pickupHUD').hidden=true;stormReset();hideStadiumIntro();finishGoalCelebration();document.body.classList.remove('l4');L4.on=false;netMenu(fromNet===true);ready=false;document.body.classList.remove('playing');splashActive=false;$('splash').style.display='none';$('end').style.display='none';$('msg').textContent='';$('menu').style.display='flex';if(leagueRun){setVolcanoLoading(false);Adventure.returnHub();return}if(netOn()){Desk.setup();showMenuPreview();wizGo(2)}else Desk.resume('home')};
+$('chg').onclick=()=>{if(leagueRun){if(ready){openCfg(true);cfgPage(6)}}else changeTeams()};
+function changeTeams(){const online=netOn();toMenu(false);if(!online){Desk.setup();showMenuPreview();wizGo(2)}}
+$('ch2').onclick=changeTeams;
 
 // ---------- render ----------
 // ---------- audio (WebAudio, sin archivos externos) + ajustes ----------
@@ -4115,6 +4496,7 @@ $('cfgReset').onclick=()=>{
  syncCfgUI();applyCfg();
 };
 addEventListener('keydown',e=>{
+ if(Broadcast.key(e)||PreMatch.key(e)||Desk.key(e)){e.preventDefault();e.stopImmediatePropagation();return}
  if(!$('league').hidden){e.stopImmediatePropagation();Adventure.walkKey(e);if(e.key==='Tab')Adventure.focusCycle(e);if(e.code==='Escape'&&!e.repeat){e.preventDefault();Adventure.back()}return}
  if(listening)return;
  const open=$('cfg').classList.contains('open');
@@ -4760,7 +5142,7 @@ function render(t){pollSplashPad();const dt=Math.min(.1,clk.getDelta());guestFra
   AU.nextCrowd=AU.ctx.currentTime+.068;
  }
  if(ready){
-   if(goalCelebration){
+   if(goalCelebration&&!paused){
     goalCelebration.elapsed+=dt;
     if(goalCelebration.jumpT>=0){
      goalCelebration.jumpT+=dt;
@@ -4773,6 +5155,12 @@ function render(t){pollSplashPad();const dt=Math.min(.1,clk.getDelta());guestFra
    if(goalCelebration&&goalCelebration.player===p){
     const j=goalCelebration.jumpT;
     p.g.position.y=j>=0&&j<.66?Math.sin(Math.PI*j/.66)*1.6:0;
+   }else if(goalCelebration&&p.t===goalCelebration.player.t&&!Broadcast.reduced()){
+    // Salto en dos tiempos solo en la malla. Las colisiones y la sombra siguen en el suelo.
+    const offset=(P.indexOf(p)%3)*.14;
+    const beat=goalCelebration.elapsed-.4-offset;
+    const f=beat<.74?beat/.54:(beat-.74)/.49;
+    if(f>0&&f<1)p.g.position.y=4*f*(1-f)*(beat<.74?1.04:.64);
    }
    const tr=Math.abs(p.fx)>.05?Math.atan2(p.fx,p.fz):(p.t?Math.PI:0);let dd=tr-p.ry;dd=Math.atan2(Math.sin(dd),Math.cos(dd));p.ry+=dd*.18;
    if(p.spriteMesh){
@@ -4851,7 +5239,10 @@ function render(t){pollSplashPad();const dt=Math.min(.1,clk.getDelta());guestFra
   }
   const punch=shotEnvelope(dt);
   const boost=matchView.touch ? .32 : .43;
-  targetZoom2D=nextZoom*(1+boost*punch);
+  const celebration=goalCelebration&&!Broadcast.reduced()?goalCelebration:null;
+  const rise=celebration?cl(Math.min(celebration.elapsed/.55,(GOAL_CELEBRATION_SECONDS-celebration.elapsed)/.72),0,1):0;
+  const celebrate=rise*rise*(3-2*rise);
+  targetZoom2D=nextZoom*(1+boost*punch+(matchView.touch ? .36:.51)*celebrate);
   const speed=punch>0?12:5.3;
   const newZoom=cam.zoom+(targetZoom2D-cam.zoom)*(1-Math.exp(-dt*speed));
   if(Math.abs(newZoom-cam.zoom)>.00001){cam.zoom=newZoom;cam.updateProjectionMatrix()}
@@ -4871,7 +5262,13 @@ function render(t){pollSplashPad();const dt=Math.min(.1,clk.getDelta());guestFra
    tx+=(cl(x*.86+lead,-limit,limit)-tx)*focus;
    tz+=((z-3.1-matchView.lookZ)-tz)*focus;
   }
-  const smooth=1-Math.exp(-dt*(2.6+focus*8));
+  if(celebrate>0){
+   const scorer=celebration.player;
+   const limit=cl(43-cam.right/cam.zoom,0,28);
+   tx+=(cl(scorer.x,-limit,limit)-tx)*celebrate;
+   tz+=(cl(scorer.z-matchView.lookZ+1.8,-12,12)-tz)*celebrate;
+  }
+  const smooth=1-Math.exp(-dt*(2.6+focus*8+celebrate*6));
   ballCamX+=(tx-ballCamX)*smooth;
   ballCamZ+=(tz-ballCamZ)*smooth;
   if(focus>0){
@@ -5441,7 +5838,7 @@ function openSubs(o){
 $('subBtn').onclick=()=>{if(ready)openSubs(!subsOpen)};$('sbClose').onclick=()=>openSubs(false);
 addEventListener('keydown',e=>{
  if(subsOpen&&e.code==='Escape'){openSubs(false);e.stopImmediatePropagation();return}
- if(e.code==='KeyC'&&ready&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&!$('cfg').classList.contains('open'))openSubs(!subsOpen);
+ if(e.code==='KeyC'&&ready&&!over&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&!$('cfg').classList.contains('open'))openSubs(!subsOpen);
 },true);
 
 // --- ficha del Pokémon controlado + cambios de la IA ---
@@ -5485,7 +5882,7 @@ const r2=v=>Math.round(v*100)/100;
 const netOn=()=>NET.role!=='off'&&NET.open;
 const LT=()=>NET.role==='guest'?1:0;
 const FLIPX=()=>NETG.flip?-1:1;
-const teamOk=k=>{if(typeof k!=='string'||/[<>]/.test(k))return false;const [a,b,...rest]=k.split('|');return !rest.length&&!!(Object.hasOwn(EXTRA,k)||(Object.hasOwn(L,a)&&Object.hasOwn(L[a],b)))};
+const teamOk=k=>{if(typeof k!=='string'||/[<>]/.test(k))return false;const [a,b,...rest]=k.split('|');return !rest.length&&!!(Object.prototype.hasOwnProperty.call(EXTRA,k)||(Object.prototype.hasOwnProperty.call(L,a)&&Object.prototype.hasOwnProperty.call(L[a],b)))};
 function netSend(m){if(NET.conn&&NET.open){try{NET.conn.send(m)}catch(e){}}}
 
 // --- eventos (sonido, mensajes, marcas del césped…) que el anfitrión reenvía al invitado ---
@@ -5506,7 +5903,7 @@ function netEvApply(e){
  switch(e[0]){
   case'sfx':_sfx(e[1],e[2]);break;case'toast':_toast(e[1]);break;case'burst':_burst(e[1]);break;
   case'dec':_addDecal(e[1],e[2],e[3],e[4],e[5]);break;case'drt':_dirtBurst(e[1],e[2],e[3]);break;
-  case'goalcam':if(P[e[1]])beginGoalCelebration(e[2],P[e[1]],true);break;
+  case'goalcam':if(P[e[1]])beginGoalCelebration(e[2],P[e[1]],true,e[3]!==false);break;
   case'goaljump':if(goalCelebration&&goalCelebration.jumpT<0)goalJump();break;
   case'sc':if(P[e[1]])_shotCue(P[e[1]],!!e[2],e[3]!==false);break;case'ti':if(P[e[1]]&&P[e[2]])_ti(P[e[1]],P[e[2]]);break;case'wx':_setW(e[1]);break;
    case'cityStormWarn':stormWarn(e[1],e[2],false);break;
@@ -5633,9 +6030,9 @@ function netSnapApply(m){
  if(m.M!==NETG.msg||m.MC!==NETG.mc){NETG.msg=m.M;NETG.mc=m.MC;$('msg').textContent=m.M;$('msg').style.color=m.MC||'#fff'}
  if(m.me){sta=m.me[0];power=m.me[1]}
  if(m.O&&!over){
-  over=true;Trophies.settle();
+  over=true;Broadcast.record();Trophies.settle();
   $('msg').textContent=score[1]===score[0]?'EMPATE':score[1]>score[0]?'¡VICTORIA!':'DERROTA';
-  $('end').style.display='flex'
+  $('end').style.display='flex';Broadcast.end()
  }
  if(!m.O&&over)over=false;
  (m.ev||[]).forEach(netEvApply);
@@ -5729,7 +6126,7 @@ function openRoom(role,code,attempt=0){
   netSend(teamMsg());$('online').classList.remove('open');netBarRender();
   $('cols').classList.remove('s1');$('cols').classList.add('s0');
   document.querySelector('.wzSide button[data-side="0"]')?.click();
-  window.wizGo?.(2);_toast(type==='relay'?'Conectado por servidor':'Conexión directa');updNetChip();
+  Desk.setup();window.wizGo?.(2);_toast(type==='relay'?'Conectado por servidor':'Conexión directa');updNetChip();
  }
  function receive(type,m){
   if(!current())return;
@@ -5852,7 +6249,7 @@ function netReset(){
  NET.stopRoom?.();NET.stopRoom=null;NET.transport=null;NET.conn=null;NET.open=false;
  Object.assign(NET,{role:'off',open:false,conn:null,code:'',peerTeam:null,guestReady:false,myReady:false,peerReady:false});Object.keys(EXTRA).forEach(k=>delete EXTRA[k]);if(!teamOk(sel[1]))sel[1]='Kanto|Misty';NET.evq.length=0;NET.inq.length=0;
  NETG.pending=null;NETG.motion=null;NETG.snap=null;NETG.flip=false;NETG.ctl=-1;R.domElement.style.transform='';$('mini').style.transform='';
- document.body.classList.remove('netHost','netGuest');if(!ready)window.wizGo?.(1);$('netBar').style.display='none';updNetChip();
+ document.body.classList.remove('netHost','netGuest');if(!ready){window.wizGo?.(1);if(document.body.classList.contains('psSetup'))Desk.resume('play')}$('netBar').style.display='none';updNetChip();
  if($('online').classList.contains('open')){$('onChoose').style.display='block';$('onHostView').style.display='none'}
 }
 function restoreMyTeam(){if(NET.myTeam&&teamOk(NET.myTeam))sel[0]=NET.myTeam;if(NET.peerTeam&&teamOk(NET.peerTeam))sel[1]=NET.peerTeam;drawMenu()}
@@ -5909,8 +6306,8 @@ function netTeamChanged(s){
 // Confirmación de ambos jugadores: cuando los dos están listos, el anfitrión inicia la partida.
 function updateReadyUI(){
  const rb=$('readyBtn'),re=$('re');
- if(rb){rb.textContent=NET.myReady?'⏳ Listo · esperando al rival (cancelar)':'✅ ¡Estoy listo!';rb.classList.toggle('on',!!NET.myReady)}
- if(re)re.textContent=netOn()?(NET.myReady?'⏳ Esperando al rival… (cancelar)':(NET.peerReady?'✅ Rival listo · ¡Revancha!':'✅ Revancha (listo)')):'Revancha';
+ if(rb){rb.textContent=NET.myReady?'Esperando · Cancelar':'Confirmar partido ›';rb.classList.toggle('on',!!NET.myReady)}
+ if(re)re.textContent=netOn()?(NET.myReady?'Esperando · Cancelar':(NET.peerReady?'Rival listo · Revancha':'Pedir revancha')):'Revancha';
 }
 function setReady(v){
  if(!netOn()||(ready&&!over))return;
@@ -5928,9 +6325,9 @@ function netBarRender(){
  if(!NET.open){b.style.display='none';return}
  const pt=NET.peerTeam?team(NET.peerTeam).n:'…';
  b.style.display='block';
- b.innerHTML='<div class="nbTop"><span>🌐 Sala</span><span class="nbCode">'+NET.code+'</span><span>'+(NET.role==='host'?'Rival conectado':'Conectado al anfitrión')+(NET.transport==='relay'?' · Servidor':' · Directa')+' · equipo <b>'+pt+'</b></span></div>'
+ b.innerHTML='<div class="nbTop"><span>Sala</span><span class="nbCode">'+NET.code+'</span><span>'+(NET.role==='host'?'Rival conectado':'Conectado al anfitrión')+(NET.transport==='relay'?' · Servidor':' · Directa')+' · equipo <b>'+pt+'</b></span></div>'
   +'<div class="nbRow"><span class="chip'+(NET.myReady?' ok':'')+'">Tú: '+(NET.myReady?'✅ Listo':'⏳ Sin confirmar')+'</span><span class="chip'+(NET.peerReady?' ok':'')+'">Rival: '+(NET.peerReady?'✅ Listo':'⏳ Sin confirmar')+'</span></div>'
-  +'<small>Elige tu equipo y pulsa «Estoy listo». La partida empieza cuando ambos estén listos.</small><button id="netLeaveBtn" type="button">Salir de la sala</button>';
+  +'<small>Elige tu equipo y pulsa «Confirmar partido». La partida empieza cuando ambos estén listos.</small><button id="netLeaveBtn" type="button">Salir de la sala</button>';
  $('netLeaveBtn').onclick=()=>netLeave();updateReadyUI();
 }
 function updNetChip(){
@@ -5944,7 +6341,7 @@ function openOnline(){
  $('onChoose').style.display=NET.role==='off'?'block':'none';$('onHostView').style.display=NET.role==='host'&&!NET.open?'block':'none';
  if(NET.role==='off')onStatus('');
 }
-$('onlineBtn').onclick=openOnline;$('onClose').onclick=()=>$('online').classList.remove('open');
+$('onlineBtn').onclick=openOnline;$('onClose').onclick=()=>{if(NET.role!=='off'&&!NET.open)netLeave(true);$('online').classList.remove('open')};
 $('onLeave').onclick=()=>{netLeave(true);$('onChoose').style.display='block';$('onHostView').style.display='none';onStatus('')};
 $('onHost').onclick=()=>{audioInit();netHost()};
 $('onJoin').onclick=()=>{audioInit();netJoin($('onCode').value)};
@@ -5954,7 +6351,11 @@ $('onCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCa
 let last=performance.now(),acc=0;
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0});
 let cinematicSlowSkip=0;
-(function loop(now){const elapsed=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!ready&&!$('league').hidden&&$('league').firstElementChild?.classList.contains('tw')){acc=0;requestAnimationFrame(loop);return}acc+=elapsed*.82;let steps=0;while(acc>=1/60&&steps<3){
+(function loop(now){const elapsed=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(window.psDashboard&&(!ready||over))Desk.pad();
+ if(!ready&&window.psDashboard&&!netOn()&&!splashActive&&(document.body.classList.contains('inDesk')||!$('league').hidden)){
+  acc=0;requestAnimationFrame(loop);return
+ }
+ acc+=elapsed*.82;let steps=0;while(acc>=1/60&&steps<3){
  // Durante el tiro y el placaje, simulamos solo cada segundo tick: la acción se ralentiza
  // sin congelar el renderizado. Así se entiende la jugada y no hay saltos de cámara bruscos.
  if(cameraCue&&cameraCue.kind!=='goal'){cinematicSlowSkip^=1;snap();if(cinematicSlowSkip===0)update();}
@@ -5974,9 +6375,9 @@ let cinematicSlowSkip=0;
  const wiz=document.createElement('div');wiz.id='wiz';
  wiz.innerHTML=`
  <div class="wzHead"><div class="wzLogo">Poké Strikers</div>
-  <ol class="wzSteps"><li data-s="1"><i>1</i><span>Modo</span></li><li data-s="2"><i>2</i><span>Equipo</span></li><li data-s="3"><i>3</i><span>Estadio</span></li><li data-s="4"><i>4</i><span>¡A jugar!</span></li></ol></div>
+  <ol class="wzSteps"><li data-s="1"><i>1</i><span>Modo</span></li><li data-s="2"><i>2</i><span>Equipo</span></li><li data-s="3"><i>3</i><span>Estadio</span></li><li data-s="4"><i>4</i><span>Previa</span></li></ol></div>
  <div class="wzBody">
-  <section class="wzPane" data-step="1"><h2>¿Cómo quieres jugar?</h2><p class="wzSub">Elige el modo de juego</p>
+  <section class="wzPane" data-step="1"><h2>2 vs 2 local</h2><p class="wzSub">Asigna un mando, teclado o CPU a cada jugador</p>
    <div class="wzShelf"><button type="button" id="adventureGate">Camino a la Liga</button><button type="button" id="hallGate">Logros</button></div>
    <div class="wzModes">
     <div class="mc" data-m="1"><div class="ic">🎮</div><div><b>1 jugador</b><small>Tú contra la IA</small></div></div>
@@ -5988,7 +6389,7 @@ let cinematicSlowSkip=0;
    <div class="wzSide"><button data-side="0" class="on">Tu equipo</button><button data-side="1">Rival</button></div><div id="wzCols"></div></section>
   <section class="wzPane" data-step="3"><h2>Elige el estadio</h2><p class="wzSub">Cada mundo tiene eventos y clima propio durante el partido</p>
    <div class="wzLbl">ESTADIO</div><div id="wzSt"></div><div class="wzLbl" style="margin-top:12px">CLIMA DE LA CANCHA</div><div id="wzWeather"></div><p class="wzSub" style="margin-top:6px">Elige un clima fijo o «Cambiante» para que evolucione durante el partido.</p></section>
-  <section class="wzPane" data-step="4"><h2>¡Todo listo!</h2><p class="wzSub">Revisa tu partido y pulsa jugar</p><div id="wzSum"></div><div id="wzChips"></div></section>
+  <section class="wzPane" data-step="4"><h2>Previa del partido</h2><p class="wzSub">Revisa los equipos antes de confirmar</p><div id="wzSum"></div><div id="wzChips"></div></section>
  </div>
  <div id="wzNet"></div>
  <div class="wzFoot"><button id="wzBack" type="button">‹ Atrás</button><div class="cr" id="wzCr"></div><div id="wzMain"><button id="wzNext" type="button">Siguiente ›</button></div></div>`;
@@ -5998,7 +6399,11 @@ let cinematicSlowSkip=0;
   icon.innerHTML='<svg viewBox="0 0 32 32" shape-rendering="crispEdges">'+modeIcons[i]+'</svg>';
  });
  const eventHints={city:'Ráfagas de pétalos',volcano:'Lluvia de rocas',glacier:'Placas de hielo'};
- document.querySelectorAll('#stadiumPick button').forEach(b=>b.dataset.event=eventHints[b.dataset.stadium]||'');
+ const previews={city:'puentes',volcano:'basalto',glacier:'fiordo'};
+ document.querySelectorAll('#stadiumPick button').forEach(b=>{
+  b.dataset.event=eventHints[b.dataset.stadium]||'';
+  b.style.setProperty('--md-thumb','url("./assets/arena/'+previews[b.dataset.stadium]+'.webp")');
+ });
 
  const mv=(id,to)=>{const e=$(id),t=$(to);if(e&&t)t.appendChild(e)};
  mv('l4Cfg','wzL4');mv('tabs','wzTabs');mv('bdOpen','wzBd');mv('cols','wzCols');mv('stadiumPick','wzSt');mv('weatherPick','wzWeather');mv('netBar','wzNet');mv('readyBtn','wzMain');mv('go','wzMain');
@@ -6015,8 +6420,8 @@ let cinematicSlowSkip=0;
   const net=netOn(),T=[sel[0],net&&NET.peerTeam||sel[1]].map(team);
   const tm=(t,i)=>t?`<div class="tm" style="--c:${hex(t.c)}"><b>${t.n}</b><small>${t.t||''}${i===0&&L4.mode===4?' · Equipo 1':''}</small><div class="sp">${t.p.slice(0,3).map(id=>`<img src="${spr(id)}" alt="">`).join('')}</div></div>`:'<div class="tm"><b>—</b></div>';
   const _h=tm(T[0],0)+'<div class="vs">VS</div>'+(net&&NET.role==='guest'||net?`<div class="tm" style="--c:${T[1]?hex(T[1].c):'#fff'}"><b>${net&&!NET.peerTeam?'Rival online':T[1].n}</b><small>${net?'Online':T[1].t||''}</small><div class="sp">${net&&!NET.peerTeam?'<span style="font-size:34px">🌐</span>':T[1].p.slice(0,3).map(id=>`<img src="${spr(id)}" alt="">`).join('')}</div></div>`:tm(T[1],1));
-  const on=s=>{const b=document.querySelector(s+' button.on');return b?b.textContent.replace(/\s+/g,' ').trim():'—'};
-  const _c='<span>'+(net?'🌐 Online':L4.mode===4?'👥 2 vs 2 local':'🎮 1 jugador')+'</span><span>'+on('#stadiumPick')+'</span><span>'+ (WXmode==='auto'?'🎲 Clima cambiante':(WXN[WXk]?WXN[WXk][0]+' '+WXN[WXk][1]:'🌦️ Clima')) +'</span>';
+  const venueName=({city:'Ciudad',volcano:'Volcán',glacier:'Glaciar'})[stadiumMode];
+  const _c='<span>'+(net?'Online':L4.mode===4?'2 vs 2 local':'Partido rápido')+'</span><span>Estadio '+venueName+'</span><span>'+(WXmode==='auto'?'Clima cambiante':stadiumWeatherTitle(stadiumMode,WXk)[1])+'</span>';
   if(wiz._sh!==_h){wiz._sh=_h;$('wzSum').innerHTML=_h}if(wiz._sc!==_c){wiz._sc=_c;$('wzChips').innerHTML=_c}
  }
  function go(n){
@@ -6024,13 +6429,18 @@ let cinematicSlowSkip=0;
   panes.forEach(p=>p.classList.toggle('on',+p.dataset.step===step));
   lis.forEach(l=>{const s=+l.dataset.s;l.classList.toggle('on',s===step);l.classList.toggle('done',s<step)});
   wiz.classList.toggle('dock',step===3);wiz.classList.toggle('last',step===4);
-  $('wzBack').disabled=step===(netOn()?2:1);
+  $('wzBack').disabled=netOn()&&step===2;
+  $('wzBack').textContent=!netOn()&&(step===1||step===2&&L4.mode!==4)?'‹ Menú':'‹ Atrás';
+  wiz.dataset.step=step;
+  wiz.querySelector('.wzLogo').textContent=['','Mandos · 2 vs 2','Equipos','Estadio y clima','Previa'][step];
+  lis.forEach(l=>l.setAttribute('aria-current',+l.dataset.s===step?'step':'false'));
+
   if(step===4)summary();
   wiz.querySelector('.wzBody').scrollTop=0;
  }
  window.wizGo=go;
- $('wzNext').onclick=()=>go(step+1);$('wzBack').onclick=()=>go(step-1);
- lis.forEach(l=>l.onclick=()=>go(+l.dataset.s));
+ $('wzNext').onclick=()=>go(step+1);$('wzBack').onclick=()=>{if(!netOn()&&(step===1||step===2&&L4.mode!==4))Desk.setupBack();else go(step-1)};
+ lis.forEach(l=>l.onclick=()=>{if(l.dataset.s==='1'&&!netOn()&&L4.mode!==4){Desk.setupBack();return}go(+l.dataset.s)});
  wiz.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{
   const m=c.dataset.m;
   if(m==='net'){openOnline();return}
@@ -6586,7 +6996,7 @@ const Adventure=(()=>{
    <div class="lgFields"><label>Entrenador<input maxlength="14" name="coach" autocomplete="off" value="${s?s.coach:''}" placeholder="Tu nombre"></label><label>Club<input name="club" maxlength="14" autocomplete="off" value="${s?s.club:'Paleta FC'}"></label></div>
    <div class="lgRow" id="lgPalette">${palette()}</div>
    ${s?'':`<div class="lgSprites">${M.create().roster.map(p=>pic(p.id)).join('')}</div>`}
-   <button class="lgGold" type="submit">${s?'Guardar cambios':'Empezar en Pueblo Paleta'} ›</button>
+   <button class="lgGold" type="submit">${s?'Guardar cambios':'Crear club'} ›</button>
    <p>Guardado automático en este navegador. La aventura es individual.</p></form>`;
  }
  const palette=()=>token(color,crest)+M.colors.map((c,i)=>btn('color:'+i,`<i role="img" aria-label="${['Turquesa','Coral','Oro','Violeta','Verde'][i]}" style="background:${hex(c)}"></i>`,'lgDot '+(color===i?'active':''))).join('')+'<span style="flex:1"></span>'+mark.map((v,i)=>btn('crest:'+i,v,i===crest?'active':'')).join('');
@@ -6608,7 +7018,7 @@ const Adventure=(()=>{
    <div class="lgSprites">${st.ids.slice(0,3).map(id=>pic(id)).join('')}</div><p class="lgQuote">«${st.line}»</p>
    <p class="lgTip">${st.tip}</p>
    <small class="acLimit">Tope Nv. ${M.cap(s)} · ${s.cleared>=12?'Medalla Cascada':'hasta vencer a '+M.limitText(s)}</small><strong>${status}</strong>
-   ${btn('play',lock?'Bloqueado':won?'Jugar revancha':pick===11?'Desafiar a Misty':pick===5?'Desafiar a Brock':'Jugar partido  ›','lgGold',lock)}</section>`;
+   ${btn('play',lock?'Bloqueado':won?'Previa de revancha ›':'Ver previa  ›','lgGold',lock)}</section>`;
  }
  function teamView(){
   const original=s.roster[uid],p=M.playable(s,original),points=M.available(s,original),step=M.evo[p.id],list=s.line.concat(s.roster.map(p=>p.uid).filter(i=>!s.line.includes(i)));
@@ -6669,7 +7079,7 @@ const Adventure=(()=>{
  }
  function closeHall(){
   if(!fromMenu&&s){tab=returnWalk?'walk':'map';render();return}
-  root.hidden=true;root.innerHTML='';$('menu').inert=false;banner();hallGate.focus({preventScroll:true});
+  leaveClub('hall');
  }
  hallGate.onclick=()=>{
   if(NET.role!=='off'||ready||leagueRun)return;
@@ -6817,7 +7227,7 @@ const Adventure=(()=>{
    <h2>La liga de la seda</h2><div class="lgSprites">${pic(10).repeat(3)}</div>
    <p>Gana al Cazabichos con seis Caterpie prestados de nivel 8. Los cambios también son Caterpie.</p>
    <p>Cuenta para los huevos y las revanchas. Tu plantilla y su EXP no cambian.</p>
-   <div class="lgRow">${btn('cancel','Volver')+btn('loanMatch','Jugar reto ›','lgGold')}</div></section></div>`);
+   <div class="lgRow">${btn('cancel','Volver')+btn('loanMatch','Ver previa ›','lgGold')}</div></section></div>`);
   root.querySelector('.lgShell').inert=true;
   root.querySelector('[data-act="loanMatch"]').focus({preventScroll:true});
  }
@@ -6990,7 +7400,7 @@ const Town=(()=>{
     const tip=locked?'Primero tienes que vencer a '+M.stages[s.cleared].rival+'.':won?'¿Volvemos a jugar? Una revancha cuenta para tus huevos.':st.line;
     const kind=locked?'BLOQUEADO':won?'REVANCHA':i%6===5?'GIMNASIO':'PARTIDO '+(i+1);
     dialog(kind+' · '+st.place+' · Nv. '+st.level,st.rival,tip,
-     locked?[['guide','Buscar a '+title(objective)]]:[['match-'+i,won?'Revancha':'Jugar partido'],['team','Equipo']],
+     locked?[['guide','Buscar a '+title(objective)]]:[['match-'+i,won?'Ver revancha':'Ver previa'],['team','Equipo']],
      `<div class="twRivals">${portrait(trainers[i])}${st.ids.slice(0,3).map(id=>pic(id)).join('')}</div>`,'rival');
    }else if(o.k==='find'){
     if(mem.found&(1<<o.id))return;
@@ -7051,7 +7461,7 @@ const Town=(()=>{
    }
    if(a.startsWith('match-')){
     const i=Number(a.slice(6));if(i>s.cleared||!M.stages[i])return;
-    remember();pick=i;stop();walkingMatch=true;launch();return;
+    remember();pick=i;preview(true);return;
    }
    if(['team','eggs','profile','dex','replays','awards','back'].includes(a)){
     remember();returnWalk=a!=='back';if(a==='back'){tab='map';back();stop();return}
@@ -7382,10 +7792,53 @@ const Town=(()=>{
   if(noStorage)note('El progreso solo durará esta sesión');
  }
  function stop(){if(game){game.leave();game=null}}
- return {mount,stop,key:e=>game?.onKey(e),back:()=>game?.back(),running:()=>!!game};
+ return {mount,stop,actor:key=>Object.prototype.hasOwnProperty.call(kits,key)?kits[key][0]:8,rival:i=>trainers[i],key:e=>game?.onKey(e),back:()=>game?.back(),running:()=>!!game};
 })();
 
+ function overview(){
+  load();Trophies.load();
+  const basic={counts:counts(),limits:capacity(),sum:countAll(),max:allMax()};
+  if(!s||broken)return basic;
+  const index=Math.min(s.cleared,11),st=M.stages[index];
+  return {...basic,club:s.club,coach:s.coach,crest:badgeURL(s.color,s.crest),games:s.games,wins:s.wins,
+   cleared:s.cleared,points:total(),eggs:s.eggs.length,ripe:ripe(),medals:Math.floor(s.cleared/6),
+   size:s.roster.length,actor:Town.actor(s.walk?.avatar),opponent:Town.rival(index),
+   coast:s.cleared>=6&&(s.walk?.zone??1)===1,place:st.place,rival:st.rival}
+ }
+ let viaDesk=false;
+ function openSection(name){
+  if(NET.role!=='off'||ready||leagueRun)return;
+  load();returnWalk=false;walkingMatch=false;info='';lineup=false;
+  uid=s?s.line[0]:0;viaDesk=true;
+  if(name.startsWith('book-')){showHall(+name.slice(5),true);return}
+  if(!s||broken)tab='profile';
+  else tab=name==='fixture'?'map':name;
+  render();
+  if(s&&!broken&&name==='fixture')preview(false,false);
+ }
+ function leaveClub(page){
+  Town.stop();root.hidden=true;root.innerHTML="";$('menu').inert=false;
+  banner();viaDesk=false;Desk.resume(page);
+ }
+ let editingFixture=null;
+ function lineupFor(stage,challenge){
+  const squad=M.starterTeam(s,challenge);
+  const teams=[{n:s.club,c:M.colors[s.color],p:squad.map(p=>p.id)},{n:stage.rival,c:stage.color,p:pick===5?L.Kanto.Brock.p:pick===11?L.Kanto.Misty.p:stage.ids}];
+  return {teams,squad};
+ }
+ function preview(fromWalk=false,challenge=false){
+  if(!s||leagueRun||ready||NET.role!=='off'||pick>s.cleared||!M.stages[pick])return;
+  const st=M.stages[pick],{teams,squad}=lineupFor(st,challenge);
+  const kind=challenge?'Reto de entrenador':pick<s.cleared?'Revancha':pick%6===5?'Líder de gimnasio':'Partido '+(pick+1)+' de 12';
+  const sides=teams.map((t,i)=>({name:t.n,color:hex(t.c),players:t.p.slice(0,3).map((id,k)=>({
+    name:M.labels[id],level:i?st.level:squad[k].level,role:roles[k],shiny:!i&&squad[k].shiny,id
+  }))}));
+  PreMatch.open({sides,kind,map:st.map,place:st.place,arena:arenas[st.map],weather:stadiumWeatherTitle(st.map,st.wx)[1],challenge},
+   ()=>{Town.stop();walkingMatch=fromWalk;editingFixture=null;launch(challenge)},
+   ()=>{editingFixture={index:pick,fromWalk};returnWalk=fromWalk;tab='team';uid=s.line[0];lineup=true;render()});
+ }
  function render(keep=false){
+  if(tab!=='team')editingFixture=null;
   Town.stop();
   if(tab==='walk'&&s&&!broken){
    returnWalk=false;root.hidden=false;$('menu').inert=true;
@@ -7397,7 +7850,7 @@ const Town=(()=>{
   root.setAttribute('aria-label',tab==='awards'?'Logros':'Camino a la Liga');
   const panel=broken&&tab!=='awards'?'<div class="lgPanel"><h2>Partida ilegible</h2><p>El archivo guardado no se ha modificado.</p></div>':({map,profile,team:teamView,eggs:incubator,dex:collection,result,awards,replays:replayList})[tab]();
   const nav=tab==='awards'?hallBar():s?['map','team','eggs','replays','awards','dex','profile'].map((k,i)=>btn(k,['Ruta','Equipo '+hint(total()),'Huevos '+hint(ripe()),'Revanchas','Logros '+hint(s.coachData.unread.length),'Colección',token(s.color,s.crest)+'<span>'+s.club+'</span>'][i],(tab===k?'active ':'')+(i===6?'lgClub':''))).join(''):'<b>Camino a la Liga</b>';
-  root.innerHTML=`<div class="lgShell"><div class="lgBar ${tab==='awards'?'hallBar':''}">${tab==='awards'?'':btn('back','‹ Menú')+(s?btn('walk','Explorar','twOpen'):'')}${nav}</div>
+  root.innerHTML=`<div class="lgShell"><div class="lgBar ${tab==='awards'?'hallBar':''}">${tab==='awards'?'':btn('back','‹ Menú')+(editingFixture&&tab==='team'?btn('pre','Previa ›','lgGold'):s?btn('walk','Explorar','twOpen'):'')}${nav}</div>
   ${noStorage?'<strong class="lgWarn">No se pudo guardar. Revisa el almacenamiento y evita abrir dos pestañas.</strong>':''}
   <div class="lgBody lg-${tab}">${panel}</div></div>`;
   if(keep)['.lgBody','.lgRoster','.lgDetails'].forEach((q,i)=>{const el=root.querySelector(q);if(el)el.scrollTop=prev[i]});
@@ -7416,24 +7869,25 @@ const Town=(()=>{
  }
  function back(){
   if(Town.running()){Town.back();return}
-  if(root.querySelector('.lgReveal')){render(true);return}
+  if(root.querySelector('.lgReveal')){render();return}
   if(tab==='awards'){closeHall();return}
-  if(s&&tab!=='map'){tab=returnWalk?'walk':'map';render();return}
-  root.hidden=true;root.innerHTML='';$('menu').inert=false;banner();gate.focus({preventScroll:true});
+  if(!viaDesk&&s&&tab!=='map'){tab=returnWalk?'walk':'map';render();return}
+  leaveClub(s?'club':undefined);
  }
  root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.elements;
   const a=M.clean(f.coach.value)||'Entrenador',b=M.clean(f.club.value)||'Paleta FC';
   const first=!s;if(first)s=M.create(a,b,color,crest);else Object.assign(s,{club:b,coach:a,color,crest});
-  save();tab=first||returnWalk?'walk':'map';render();
+  save();if(first||viaDesk&&!returnWalk){leaveClub('club');return}tab=returnWalk?'walk':'map';render();
  });
  gate.onclick=()=>{
   if(NET.role!=='off'||ready||leagueRun)return;
-  load();returnWalk=false;tab=s?'walk':'profile';uid=s?s.line[0]:0;render();
+  load();if(s&&!broken)leaveClub('club');else openSection('profile');
  };
  root.addEventListener('click',e=>{
   const target=e.target.closest('[data-act]');if(!target||target.disabled)return;
   const [act,v]=target.dataset.act.split(':'),i=+v,was=tab;
+  if(act==='pre'&&editingFixture){const f=editingFixture;pick=f.index;preview(f.fromWalk);return}
   if(act==='book'){showHall(i);return}
   if(act==='hallExit'){closeHall();return}
   if(act==='group'){category=i;render();return}
@@ -7446,13 +7900,13 @@ const Town=(()=>{
   }
   if(!s)return;
   info='';
-  if(act==='play'){walkingMatch=false;launch();return}
+  if(act==='play'){preview();return}
   if(act==='replay'&&M.stages[i]&&i<s.cleared){pick=i;tab='map';render();return}
   if(act==='chapter'&&s.cleared>=6){pick=pick>=6?5:Math.min(11,s.cleared);render();return}
   if(act==='title'&&s.coachData.earned.includes(v)){s.coachData.title=s.coachData.title===v?'':v;save();render(true);return}
   if(act==='loan'){requestLoan();return}
   if(act==='cancel'){render(true);return}
-  if(act==='loanMatch'&&s.cleared>2){pick=2;walkingMatch=false;launch(true);return}
+  if(act==='loanMatch'&&s.cleared>2){pick=2;preview(false,true);return}
   if(act==='again'){openEgg(s.roster[uid],[],true);return}
   if(act==='skip')return;
   if(act==='awards'){showHall(0,false);return}
@@ -7493,8 +7947,7 @@ const Town=(()=>{
  async function launch(challenge=false){
   if(leagueRun||NET.role!=='off'||ready||pick>s.cleared)return;
   const stage=M.stages[pick],prev={map:stadiumMode,weather:WXk,mode:WXmode,l4:L4.mode};
-  const squad=M.starterTeam(s,challenge);
-  const teams=[{n:s.club,c:M.colors[s.color],p:squad.map(p=>p.id)},{n:stage.rival,c:stage.color,p:pick===5?L.Kanto.Brock.p:pick===11?L.Kanto.Misty.p:stage.ids}];
+  const {teams,squad}=lineupFor(stage,challenge);
   report=null;
   const run=leagueRun={index:pick,stage,teams,stats:{},prev,challenge,squad,behind:0,items:new Set(),powerUsed:false};
   root.hidden=true;root.innerHTML='';$('menu').inert=false;L4.mode=1;WXmode='fixed';
@@ -7550,11 +8003,450 @@ const Town=(()=>{
   info='';
   if(report&&report.first)pick=Math.min(11,s.cleared);
   tab=report?'result':walkingMatch?'walk':'map';returnWalk=walkingMatch;render();
+  if(report)Broadcast.campaign(root,report,report.badge?(report.index===11?waterBadge:badge):'');
+
  }
  load();banner();
- return {prepare,tick,add,goal,settle,returnHub,back,focusCycle,banner,walkKey:Town.key};
+ return {prepare,tick,add,goal,settle,returnHub,back,focusCycle,banner,walkKey:Town.key,overview,openSection};
 })();
 
+// Central deportiva. El modo de partido y la partida guardada siguen teniendo
+// una sola fuente de datos, incluso al volver de una sala o de la campaña.
+const Desk=(()=>{
+ const root=$('desk'),menu=$('menu'),wiz=$('wiz'),league=$('league');
+ const sections=['Inicio','Jugar','Mi club','Logros','Ajustes'];
+ const tabs=['home','play','club','hall','options'];
+ const mask=val=>String(val??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const icons={
+  ball:'<circle cx="24" cy="24" r="20"/><path d="M24 15l9 7-4 10H19l-4-10zM24 15V8l-8-3m17 17 7-3 1-6M29 32l4 6 6-1M19 32l-4 6-6-1m6-15-7-3-1-6m8 25 1 4m17-4-1 4M8 19l-4 5m36-5 4 5M24 8l8-3"/>',
+  shield:'<path d="M24 3c6 4 12 5 17 5v15c0 11-10 18-17 22C15 41 7 34 7 23V8c6 0 12-2 17-5z"/><path d="m24 13 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>',
+  kit:'<path d="M15 6C17 17 31 17 33 6l11 6-4 11-5-2v21H13V21l-5 2-4-11zM15 6l9 4 9-4M13 36h22M18 21h7"/>',
+  cup:'<path d="M12 5h24v9c0 10-5 16-12 16s-12-6-12-16zM12 9H4c0 10 3 15 11 15m21-15h8c0 10-3 15-11 15M21 30v6l-6 4v3h18v-3l-6-4v-6m-8-16 5 5 6-7"/>',
+  pad:'<path d="M13 12h22c6 0 8 12 9 20 1 10-6 9-13 1H17C10 41 3 42 4 32c1-8 3-20 9-20zM11 22h10m-5-5v10m14-3h.5m5-5h.5"/>',
+  world:'<circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M4 24h40M8 12c9 4 23 4 32 0M8 36c9-4 23-4 32 0"/>',
+  keyboard:'<rect x="3" y="10" width="42" height="28" rx="3"/><path d="M10 18h1m6 0h1m6 0h1m6 0h1m5 0h1M10 24h1m6 0h1m6 0h1m6 0h1m5 0h1M16 31h16"/>',
+  audio:'<path d="M5 29V18h9l10-9v29l-10-9zM31 16q8 8 0 16M37 10q13 14 0 28"/>',
+  screen:'<rect x="4" y="7" width="40" height="28" rx="2"/><path d="M17 42h14m-7-6v6m3-27 10 10m-18-9L33 30"/>',
+  sliders:'<path d="M5 11h8m8 0h22M5 24h22m8 0h8M5 37h11m8 0h19"/><circle cx="17" cy="11" r="4"/><circle cx="31" cy="24" r="4"/><circle cx="20" cy="37" r="4"/>',
+  replay:'<path d="M6 22a18 18 0 1 1 4 14M6 10v13h12M22 16l11 8-11 8z"/>',
+  route:'<path d="M3 10l13-6 16 6 13-6v34l-13 6-16-6-13 6zM16 4v34M32 10v34"/><path d="M9 31l14-13 6 8 9-9" stroke-dasharray="3 5"/>',
+  pin:'<path d="M39 19c0 10-15 25-15 25S9 29 9 19a15 15 0 1 1 30 0z"/><circle cx="24" cy="19" r="6"/>',
+  list:'<rect x="5" y="8" width="38" height="32" rx="2"/><path d="M24 8v32M5 16h7v16H5m38-16h-7v16h7"/><circle cx="24" cy="24" r="6"/>',
+  egg:'<path d="M24 4C15 4 8 21 8 29a16 16 0 0 0 32 0C40 21 33 4 24 4z"/><circle cx="19" cy="20" r="4"/><path d="M10 34q11-6 15 9m14-18q-12-3-7 10"/>',
+  album:'<rect x="6" y="5" width="36" height="38" rx="2"/><path d="M15 5v38M22 15h13M22 23h8m-8 8h10"/>',
+  arrow:'<path d="M6 24h35M28 10l14 14-14 14"/>',
+  back:'<path d="M42 24H6m13-14L5 24l14 14"/>',
+  people:'<circle cx="18" cy="15" r="8"/><path d="M3 40v-4q0-10 15-10t15 10v4zm28-31a7 7 0 0 1 0 13m5 5q9 1 9 10v3h-6"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+(icons[k]||icons.ball)+'</svg>';
+ const mark='<span class="psBrand">'+icon('ball')+'<b>POKÉ <i>STRIKERS</i></b></span>';
+ const clubIcon=d=>d.club?'<img class="psBadge" src="'+d.crest+'" alt="">':icon('shield');
+ const mini=(n,k)=>'<span class="psStat"><b>'+n+'</b>'+k+'</span>';
+ const press=(action,cls,contents)=>'<button type="button" class="'+cls+'" data-desk="'+action+'">'+contents+'</button>';
+ const tile=(action,cls,title,sub,art='')=>press(action,'psTile '+cls,
+  '<span class="psVisual" aria-hidden="true">'+art+'</span><span class="psLegend"><strong>'+title+'</strong><small>'+sub+'</small></span><span class="psKick">'+icon('arrow')+'</span>');
+ const shirt=(id,color,edge)=>'<svg class="psShirt" viewBox="0 0 190 196" aria-hidden="true"><path fill="'+color+'" d="m60 6 35 7 35-7 23 10 35 25-22 44-24-13 3 114-100 1 3-115-24 13L2 41l34-25Z"/><path d="m21 29 31-14-4 57-24 13L2 41m164 44-24-13-5-57 16 1 35 25Z" fill="#fff" opacity=".12"/><path fill="#07152f" opacity=".19" d="M95 13v174h50l-3-115 24 13 22-44-51-26-7-9M48 72l-3 115h11l6-60-9-19 5-52Z"/><path fill="'+edge+'" d="M60 6q35 42 70 0l-8-2H68Z"/><path fill="#182338" d="M68 4q26 25 54 0Z"/><path stroke="'+edge+'" stroke-width="5" d="m5 48 23 10M162 58l23-10M46 178h98"/><path fill="'+edge+'" d="M113 42h15v11l-7 5-8-5Z"/><text x="95" y="142" style="font:700 77px Striker,Arial" text-anchor="middle" fill="'+edge+'">'+id+'</text></svg>';
+ const shirts=shirt('7','#1584ce','#d8f6ff')+shirt('10','#e73345','#fff7eb');
+ const globe='<span class="psOrbit">'+icon('world')+'<i></i><i></i><i></i></span>';
+ const kits='<span class="psKits">'+shirts+'</span>';
+ const pads='<span class="psPads">'+icon('pad')+icon('pad')+'</span>';
+ const meter=(n,m)=>'<span class="psMeter"><i style="width:'+Math.round(100*n/Math.max(1,m))+'%"></i></span>';
+ const portrait=(id)=>'<i class="psPortrait" style="--column:'+((id%4*3+1)*100/11)+'%;--row:'+Math.floor(id%8/4)*400/7+'%;--atlas:url(./assets/arena/pueblo-personas'+(1+(id>>3))+'.png)"></i>';
+ let page='home',screen='splash',prev=[],cursor='';
+ function cover(action,style,tag,title,subtitle,cta,extra=''){
+  return press(action,'psTile psHero '+style,'<span class="psHeroArt"></span><span class="psRibbon">'+tag+'</span><span class="psHeroCopy"><strong>'+title+'</strong><small>'+subtitle+'</small><b>'+cta+icon('arrow')+'</b></span>'+extra)
+ }
+ function leagueTile(d){
+  return cover(d.club?'club':'profile','psCover','Campaña',d.club?mask(d.club):'Camino a<br>la Liga',d.club?(d.cleared===12?'Dos medallas · Ruta completada':'Próximo rival · '+d.rival):'12 partidos · 2 medallas',d.club?'Ir a mi club':'Fundar club');
+ }
+ function home(d){
+  return leagueTile(d)+tile('quick','psFast','Partido rápido','Tú contra la IA',kits)+
+   tile('net','psNet','Online','Crear sala o unirse',globe)+
+   tile('local','psCouch','2 vs 2 local','Hasta 4 jugadores',pads)+
+   tile('club','psClub','Mi club',d.club?d.size+' Pokémon en plantilla':'Equipo y campaña',d.club?clubIcon(d):portrait(8)+portrait(9))+
+   tile('hall','psAwards','Logros',d.sum+' de '+d.max+' obtenidos');
+ }
+ function play(d){
+  return cover('quick','psVenue psVenue-'+stadiumMode,'Exhibición','Partido<br>rápido','Elige equipo, estadio y clima','Preparar partido')+
+   tile('local','psCouch','2 vs 2 local','Teclado o mandos',pads)+tile('net','psNet','Online','Sala con código',globe)+
+   tile('build','psTeam','Armar equipo','Equipos personalizados',kits)+tile('club','psClub','Campaña',d.club?mask(d.club):'Crear un club',portrait(d.actor??8))+
+   tile('stadiums','psArena','Estadios','Explora las 3 canchas');
+ }
+ function club(d){
+  if(!d.club)return cover('profile','psTown','Nueva campaña','Tu primer<br>equipo','Elige tu escudo y tus colores','Fundar club')+
+   tile('build','psTeam','Armar equipo','Para amistosos',kits)+tile('book-0','psAwards','Logros','Retos de campaña')+
+   '<section class="psStarter"><b>El camino a la Liga</b><span>Empieza con seis Pokémon en Pueblo Paleta. Gana partidos para abrir huevos y desafía a Brock y Misty.</span></section>';
+  const next=d.cleared===12?'Revanchas':d.rival;
+  return cover('walk',d.coast?'psHarbor':'psTown','Campaña',d.coast?'Puerto<br>Celeste':'Pueblo<br>Paleta',d.cleared+' de 12 partidos de ruta ganados','Explorar',portrait(d.actor??8))+
+   tile(d.cleared===12?'replays':'fixture','psNext',next,d.cleared===12?'Volver a competir':'Próximo partido · '+d.place,portrait(d.opponent))+
+   tile('team','psTeam','Plantilla',d.points?d.points+' puntos por repartir':d.size+' Pokémon',kits)+
+   tile('map','psMap','Ruta',d.medals+' de 2 medallas',icon('route'))+
+   tile('eggs','psEgg','Incubadora',d.ripe?d.ripe+' para abrir':d.eggs+' huevos',icon('egg'))+
+   '<div class="psLinks">'+press('dex','psMini',icon('album')+'Colección')+press('replays','psMini',icon('replay')+'Revanchas')+press('profile','psMini',icon('shield')+'Editar club')+'</div>';
+ }
+ function awards(d){
+  const title=['Campaña','Local','Online'];
+  return '<div class="psWall"><div><small>Vitrina de logros</small><strong>'+d.sum+' <em>/ '+d.max+'</em></strong>'+meter(d.sum,d.max)+'</div></div>'+
+   title.map((n,i)=>tile('book-'+i,'psBook psB'+i,n,d.counts[i]+' de '+d.limits[i]+meter(d.counts[i],d.limits[i]),icon(['shield','pad','world'][i]))).join('');
+ }
+ function options(){
+  return [['Teclado y mouse','Teclas y apuntado','keyboard'],['Mando','Guía de botones','pad'],['Sonido','Música, efectos y ambiente','audio'],['Gráficos','Calidad y brillo','screen'],['Partido','Dificultad y velocidad','ball'],['Interfaz','Tamaño y atajos','sliders']].map(([title,line,art],i)=>tile('cfg-'+i,'psOpt',title,line,icon(art))).join('');
+ }
+ function arenas(){
+  return [['city','Ciudad','Ráfagas de pétalos'],['volcano','Volcán','Lluvia de rocas'],['glacier','Glaciar','Placas de hielo']].map(([id,name,tip])=>tile('venue-'+id,'psVenue-'+id,name,tip+' · Elegir')).join('')
+ }
+ function refresh(){
+  const d=Adventure.overview();
+  const i=tabs.indexOf(page);
+  const content=({home,play,club,hall:awards,options,stadiums:arenas})[page](d);
+  const stats=d.club?mini(d.games,'PJ')+mini(d.wins,'PG')+mini(d.medals+'/2','Medallas'):'';
+  const last=Broadcast.latest();
+  const headline=last?mask(last):d.club?mask(d.club)+' · '+(d.cleared===12?'Ruta completada':'Próximo rival · '+d.rival):'Pueblo Paleta · Comienza tu campaña';
+  root.innerHTML='<div class="psShell"><header class="psHead">'+press('home','psLogo',mark)+
+    press('club','psIdentity',clubIcon(d)+'<span><b>'+mask(d.club||'Sin club')+'</b><small>'+mask(d.coach||'Crear perfil')+'</small></span>'+stats)+'</header>'+
+    '<nav aria-label="Secciones del menú">'+tabs.map((t,j)=>'<button type="button" data-desk="'+t+'" '+(j===(i<0?1:i)?'aria-current="page"':'')+'>'+sections[j]+'</button>').join('')+'</nav>'+
+    '<main class="psGrid ps-'+page+'" aria-label="'+(sections[i]||'Estadios')+'">'+content+'</main>'+
+    '<div class="psTicker"><b>'+(last?'Último partido':'Liga')+'</b><span>'+headline+'</span></div>'+
+    '<footer class="psTail">'+press('exit','psExit',icon('back')+(page==='home'?'Portada':'Volver'))+
+    '<span class="psKeys"><kbd>Flechas</kbd> Mover <kbd>Enter</kbd> Elegir <kbd>Esc</kbd> Volver</span>'+
+    '<span class="psPad"><kbd>LB / RB</kbd> Pestañas <kbd>A</kbd> Elegir <kbd>B</kbd> Volver</span>'+
+    '<span class="psTouch">Toca una opción</span></footer></div>';
+ }
+ function visible(){return screen==='desk'&&!splashActive&&!ready&&!leagueRun&&league.hidden&&!netOn()&&menu.style.display!=='none'}
+ function modal(){return ['cfg','online','builder','subs'].some(id=>$(id).classList.contains('open'))}
+ const focus=(n)=>{if(n)n.focus({preventScroll:true})};
+ function show(target='home',select=''){
+  if(netOn()||leagueRun||ready)return;
+  screen='desk';page=target;cursor=select;
+  root.hidden=false;menu.classList.add('psOpen');menu.inert=false;wiz.inert=true;
+  document.body.classList.add('inDesk');document.body.classList.remove('psSetup');
+  refresh();
+  const el=select&&root.querySelector('main [data-desk="'+select+'"]');
+  focus(el||root.querySelector('main button'));
+ }
+ function setup(){
+  screen='setup';root.hidden=true;menu.classList.remove('psOpen');wiz.inert=false;
+  document.body.classList.remove('inDesk');document.body.classList.add('psSetup');
+ }
+ function hide(){padScope=null;prev=[];screen='match';root.hidden=true;menu.classList.remove('psOpen');wiz.inert=false;document.body.classList.remove('inDesk','psSetup')}
+ function splash(){
+  screen='splash';splashActive=true;menu.style.display='none';$('splash').style.display='flex';
+  root.hidden=true;menu.classList.remove('psOpen');document.body.classList.remove('inDesk','psSetup');
+  focus($('splash'));
+ }
+ function goBack(){
+  if(page==='home')splash();
+  else if(page==='stadiums')show('play','stadiums');
+  else show('home',page);
+ }
+ function choose(action){
+  if(!visible()||modal())return;
+  cursor=action;
+  if(action==='exit'){goBack();return}
+  if(tabs.includes(action)||action==='stadiums'){show(action);return}
+  if(action.startsWith('cfg-')){openCfg(true);cfgPage(+action.slice(4));return}
+  if(action==='build'){openBuilder(null);return}
+  if(action==='net'){openOnline();return}
+  if(NET.role!=='off'){openOnline();return}
+  if(['quick','local'].includes(action)||action.startsWith('venue-')){
+   if(action.startsWith('venue-'))document.querySelector('#stadiumPick [data-stadium="'+action.slice(6)+'"]')?.click();
+   setup();
+   const local=action==='local';
+   document.querySelector('#modePick [data-mode="'+(local?4:1)+'"]').click();
+   showMenuPreview();wizGo(local?1:2);focus(local?$('l4s0'):wiz.querySelector('#g0 .card.on')||$('wzNext'));return
+  }
+  Adventure.openSection(action);
+ }
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-desk]');if(b)choose(b.dataset.desk)});
+ function resume(target){
+  show(target||page,cursor)
+ }
+ function setupBack(){
+  if(netOn())return;
+  show(page,cursor)
+ }
+ function direction(dir){
+  const all=[...root.querySelectorAll('nav button,main button,.psExit')],active=document.activeElement;
+  if(!all.includes(active)){focus(root.querySelector('main button'));return}
+  const center=b=>{const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};
+  const [x,y]=center(active),a=active.getBoundingClientRect();
+  const vertical=dir===1||dir===3,sign=dir===0||dir===1?1:-1;
+  let best=null,cost=Infinity;
+  for(const b of all){
+   if(b===active)continue;
+   const [u,v]=center(b),r=b.getBoundingClientRect();
+   const main=sign*(vertical?v-y:u-x),cross=Math.abs(vertical?u-x:v-y);
+   const overlap=vertical?Math.min(a.right,r.right)-Math.max(a.left,r.left):Math.min(a.bottom,r.bottom)-Math.max(a.top,r.top);
+   if(main<3||overlap<0&&cross>main*1.5)continue;
+   const score=main+cross*.7+(overlap<0?1500:0);
+   if(score<cost){best=b;cost=score}
+  }
+  focus(best)
+ }
+ function key(e){
+  if(ready||!league.hidden||splashActive||listening)return false;
+  if(e.code==='Escape'&&['builder','online'].some(id=>$(id).classList.contains('open'))){
+   if(!e.repeat)($('builder').classList.contains('open')?$('bdClose'):$('onClose')).click();
+   return true;
+  }
+  if(modal())return false;
+  if(!visible()){
+   if(screen==='setup'&&e.target instanceof Element&&wiz.contains(e.target)){
+    const active=e.target;
+    if(active.matches('.card')&&['Enter','Space'].includes(e.code)){if(!e.repeat)active.click();return true}
+    const dir=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.code);
+    if(dir>=0&&active.tagName!=='SELECT'){setupFocus(dir);return true}
+   }
+   if(screen==='setup'&&e.code==='Escape'&&!netOn()){if(!e.repeat)$('wzBack').click();return true}
+   return false;
+  }
+  if(e.code==='Escape'){if(!e.repeat)goBack();return true}
+  const dir=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.code);
+  if(dir>=0){direction(dir);return true}
+  if(['Enter','Space','NumpadEnter'].includes(e.code)){
+   if(!e.repeat&&root.contains(document.activeElement))document.activeElement.click();
+   return true;
+  }
+  return false;
+ }
+ // Los gatillos de selección no se heredan entre pantallas.
+ let padScope=null;
+ function controls(){
+  if(splashActive||modal())return null;
+  if(visible())return root;
+  if(!$('preMatch').hidden)return $('preMatch');
+  if(!league.hidden)return league.querySelector('.psCeremony');
+  if(ready&&over&&document.body.classList.contains('psResult'))return $('end');
+  if(screen==='setup'&&!ready&&menu.style.display!=='none')return wiz;
+  return null
+ }
+ function setupFocus(dir){
+  const active=document.activeElement;
+  const nodes=[...wiz.querySelectorAll('button:enabled,select,.card')].filter(n=>n.getClientRects().length);
+  if(!nodes.length)return;
+  if(active.tagName==='SELECT'&&(dir===0||dir===2)){
+   active.selectedIndex=(active.selectedIndex+active.length+(dir===0?1:-1))%active.length;
+   active.onchange();return;
+  }
+  const focusTarget=n=>{
+   if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',inline:'nearest'})}
+  };
+  if(!nodes.includes(active)){focusTarget(nodes.find(n=>n.matches('.card.on'))||nodes[0]);return}
+  const r=active.getBoundingClientRect(),vert=dir%2,sign=dir<2?1:-1;
+  let best=null,cost=Infinity;
+  nodes.forEach(n=>{
+   if(n===active)return;
+   const b=n.getBoundingClientRect();
+   const x=(b.left+b.right-r.left-r.right)/2,y=(b.top+b.bottom-r.top-r.bottom)/2;
+   const forward=sign*(vert?y:x),cross=Math.abs(vert?x:y);
+   if(forward<2)return;
+   const m=forward+cross*2.1;
+   if(m<cost){cost=m;best=n}
+  });
+  focusTarget(best)
+ }
+ function footer(dir){
+  const b=[$('wzNext'),$('go'),$('readyBtn')].find(n=>n&&!n.disabled&&n.getClientRects().length);
+  if(dir<0)$('wzBack').click();
+  else if(b=== $('wzNext'))b.click();
+  else if(b)b.focus();
+ }
+ function pad(){
+  const scope=controls();
+  if(!scope){if(padScope){padScope=null;prev=[]}return}
+  const gp=l4Pads()[0];
+  if(scope===root)root.classList.toggle('withPad',!!gp);
+  if(!gp){prev=[];padScope=null;return}
+  const now=gp.buttons.map(b=>b.pressed||b.value>.45);
+  [[0,1,15],[1,1,13],[0,-1,14],[1,-1,12]].forEach(([a,s,i])=>{if(gp.axes[a]*s>.6)now[i]=true});
+  const just=i=>now[i]&&!prev[i];
+  if(padScope===scope&&prev.length){
+   const i=[15,13,14,12].findIndex(just);
+   if(scope===root){
+    if(i!==-1)direction(i);
+    else if(just(4)||just(5))show(tabs[(Math.max(tabs.indexOf(page),0)+(just(5)?1:4))%5]);
+    else if(just(1))goBack();
+    else if(just(0)&&root.contains(document.activeElement))document.activeElement.click()
+   }else if(scope===wiz){
+    if(just(1)||just(4))footer(-1);
+    else if(just(5))footer(1);
+    else if(i!==-1)setupFocus(i);
+    else if(just(0)){
+     const n=document.activeElement;
+     if(wiz.contains(n)&&n.getClientRects().length&&n.matches('button,.card'))n.click();
+     else setupFocus(1);
+    }
+   }else{
+    const buttons=[...scope.querySelectorAll('button:enabled')].filter(n=>n.getClientRects().length);
+    const j=buttons.indexOf(document.activeElement);
+    if(just(1)){
+     if(scope===$('end')){if(!netOn())$('psHome').click();else focus($('ch2'))}
+     else buttons[0]?.click()
+    }else if(i!==-1&&buttons.length)focus(buttons[(j+(i<2?1:-1)+buttons.length)%buttons.length]);
+    else if(just(0)&&j>=0)buttons[j].click();
+   }
+  }
+  padScope=scope;prev=now;
+ }
+ return {show,setup,hide,key,pad,visible,resume,setupBack,mask,icon};
+})();
+
+/* Previa sin temporizador. El mapa permanece abierto por debajo. */
+const PreMatch=(()=>{
+ const root=$('preMatch'),league=$('league'),esc=Desk.mask;
+ let focusBack=null;
+ const players=side=>side.players.map((p,k)=>`<div class="pmPlayer" style="--delay:${.13+k*.075}s">
+  <span class="pmAvatar"><b>${['AT','MC','AR'][k]}</b><img src="${spr(p.id)}" alt=""></span>
+  <div><small>${p.role}</small><strong>${esc(p.name)}${p.shiny?' ✦':''}</strong></div><em>Nv. ${p.level}</em></div>`).join('');
+ function open(d,startMatch,edit){
+  if(!root.hidden)return;
+  focusBack=document.activeElement;league.inert=true;root.hidden=false;
+  root.innerHTML=`<section class="pmBox psVenue-${d.map}">
+   <header><span><small>Previa · ${d.kind}</small><b>${d.place}</b></span><strong>${d.arena} &nbsp; / &nbsp; ${d.weather}</strong></header>
+   <div class="pmList">${d.sides.map((side,i)=>`<section class="pmTeam" style="--team:${side.color}"><h3>${esc(side.name)}</h3>${players(side)}</section>`).join('<span class="pmVs">VS</span>')}</div>
+   <footer><button id="pmCancel">‹ Volver</button>${d.challenge?'':'<button id="pmTeam">Editar equipo</button>'}
+    <button id="pmGo">Jugar partido ›</button></footer></section>`;
+  $('pmCancel').onclick=close;
+  if($('pmTeam'))$('pmTeam').onclick=()=>{close();edit()};
+  $('pmGo').onclick=()=>{if(!root.hidden){close();startMatch()}};
+  $('pmCancel').focus({preventScroll:true});
+ }
+ function close(){
+  root.hidden=true;root.innerHTML='';league.inert=false;
+  if(focusBack&&focusBack.isConnected)focusBack.focus({preventScroll:true});focusBack=null
+ }
+ function key(e){
+  if(root.hidden)return false;
+  const opts=Array.from(root.querySelectorAll('button')),i=opts.indexOf(document.activeElement);
+  if(e.code==='Escape'){if(!e.repeat)close()}
+  else if(['Tab','ArrowLeft','ArrowRight'].includes(e.code)){
+   const dir=e.shiftKey||e.code==='ArrowLeft'?-1:1;
+   opts[(i+dir+opts.length)%opts.length].focus()
+  }else if(['Enter','Space','NumpadEnter'].includes(e.code)&&!e.repeat&&i>=0)opts[i].click();
+  return true;
+ }
+ root.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.parentNode.classList.add('loaded')},true);
+ root.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.hidden=true},true);
+ return {open,key}
+})();
+
+// Presentación de los partidos. Ni el marcador ni las recompensas dependen de la animación.
+const Broadcast=(()=>{
+ const lower=$('psGoal'),esc=Desk.mask,body=document.body;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const reduced=()=>motion.matches;
+ const storeKey='pokeStrikersLastResult.v1';
+ let last='',recap=null,scorers=[];
+ function latest(){try{return last||localStorage.getItem(storeKey)||''}catch(e){return last}}
+ function clearGoal(){
+  lower.hidden=true;lower.innerHTML='';body.classList.remove('psScored')
+ }
+ function reset(){
+  clearGoal();body.classList.remove('psResult');$('psFinal').innerHTML='';
+  scorers=[]
+ }
+ function goal(side,p){
+  const name=p?pretty(p.name||'#'+p.id):names[side];
+  let count=0;
+  if(p){
+   let item=scorers.find(a=>a.p===p);
+   if(!item){item={p,side,name,goals:0};scorers.push(item)}
+   count=++item.goals;
+  }
+  const diff=score[side]-score[1-side],n=score[0]+score[1];
+  const tag=count===3?'Triplete':count===2?'Doblete':time<=300?'Últimos segundos':n===1?'Abre el marcador':diff===0?'Empata el partido':diff===1?'Toma la delantera':'Amplía la ventaja';
+  const first=LT(),tint=hex(cols[side]);
+  lower.style.setProperty('--club',tint);
+  lower.innerHTML=`<div class="psGoalBand"><strong>¡Gol!</strong><div><small>${esc(p?names[side]+' · ':'')}${tag}</small><b>${esc(name)}</b></div>
+    <span>${score[first]} <i>–</i> ${score[1-first]}</span></div>`;
+  lower.hidden=false;body.classList.add('psScored')
+ }
+ function record(){
+  const won=score[0]===score[1]?-1:score[0]>score[1]?0:1;
+  const local=L4.on&&!netOn(),side=LT(),order=[side,1-side],club=!!leagueRun;
+  const victory=won>=0&&(local||side===won),roster=P.filter(p=>p.t===(victory?won:side));
+  const player=scorers.filter(a=>a.side===won).sort((a,b)=>b.goals-a.goals)[0];
+  const place=club?leagueRun.stage.place:({volcano:'Estadio Volcán',city:'Estadio Ciudad',glacier:'Estadio Glaciar'})[stadiumMode]||'Exhibición';
+  const format=club?'Campaña':netOn()?'Online':local?'2 vs 2 local':'Partido rápido';
+  recap={victory,draw:won<0,place,format,home:order.map(k=>({name:names[k],color:hex(cols[k]),points:score[k]})),
+   title:won<0?'Empate':victory?'¡Victoria!':'Derrota',venue:stadiumMode,
+   subtitle:local&&won>=0?'Ganador · '+names[won]:player&&victory?player.name+' · '+player.goals+(player.goals===1?' gol':' goles'):won<0?'Igualdad en el marcador':victory?'Partido ganado':'Ganador · '+names[won],
+   trio:roster.map(p=>({id:p.id,name:pretty(p.name||'#'+p.id),shiny:p.leagueShiny,canvas:p.spriteCanvas}))};
+  const [x,y]=recap.home;
+  last=format+' · '+x.name+'  '+x.points+' – '+y.points+'  '+y.name;
+  try{localStorage.setItem(storeKey,last)}catch(e){}
+ }
+ function confetti(){
+  if(reduced())return '';
+  const colors=['#ffe394','#f3434f','#ffba26','#6ddef4','#fff'];
+  return '<div class="psParty" aria-hidden="true">'+Array.from({length:innerHeight<500?30:55},(_,i)=>
+   '<i style="left:'+((i*23.2)%100)+'%;--drift:'+((i*17%23)-11)+'vw;animation-duration:'+(2.3+(i*37%21)*.11)+'s;animation-delay:'+((i*29%31)*.066-.67)+'s;background:'+colors[i%5]+'"></i>'
+  ).join('')+'</div>'
+ }
+ // El podio usa las mismas imágenes del partido y un solo fotograma por jugador.
+ function podium(parent){
+  if(!recap.victory)return;
+  const row=document.createElement('div');row.className='psPodium';
+  for(const p of recap.trio){
+   const base=document.createElement('span');
+   const art=document.createElement(p.canvas?'canvas':'img');
+   if(p.canvas){
+    art.width=p.canvas.width;art.height=p.canvas.height;
+    art.getContext('2d').drawImage(p.canvas,0,0);
+    art.setAttribute('aria-label',p.name);
+   }else{
+    art.alt=p.name;art.onerror=()=>base.remove();art.src=spr(p.id);
+   }
+   if(p.shiny)base.className='acShiny';
+   base.appendChild(art);row.appendChild(base)
+  }
+  parent.querySelector('.psWon').appendChild(row);
+ }
+ function panel(award=''){
+  const r=recap,[a,b]=r.home;
+  return `<div class="psWon psVenue-${r.venue} ${r.victory?'psWin':r.draw?'psDraw':'psLoss'}">
+    <div class="psPitch"></div>${r.victory?confetti():''}
+    <div class="psContent">
+     <div class="psMeta">${esc(r.format)} &nbsp; / &nbsp; ${esc(r.place)}</div>
+     <div class="psTitle">${r.title}</div>
+     <div class="psBoard"><b style="--side:${a.color}">${esc(a.name)}</b><strong>${a.points} <i>–</i> ${b.points}</strong><b style="--side:${b.color}">${esc(b.name)}</b></div>
+     <div class="psPost">${award||esc(r.subtitle)}</div>
+    </div>
+   </div>`
+ }
+ function campaign(root,r,badge){
+  if(!recap)return;
+  const modal=document.createElement('div');
+  modal.className='lgReveal psCeremony';
+  modal.setAttribute('role','dialog');modal.setAttribute('aria-label','Final del partido');
+  const reward=badge?'<span class="psMedal">'+badge+'</span> Medalla '+(r.index===11?'Cascada':'Roca')+' conseguida':'';
+  modal.innerHTML=panel(reward)+'<div class="psActions"><button id="psContinue">'+(r.win?'Ver recompensas':'Ver resumen')+' ›</button></div>';
+  const page=root.querySelector('.lgShell');page.inert=true;
+  root.appendChild(modal);podium(modal);
+  const next=$('psContinue');
+  next.onclick=()=>{modal.remove();page.inert=false;root.focus({preventScroll:true});page.classList.add('psAwards')};
+  next.focus({preventScroll:true});
+ }
+ function end(){
+  clearGoal();body.classList.add('psResult');
+  $('psFinal').innerHTML=panel();podium($('psFinal'));$('psHome').hidden=netOn();
+  $('ch2').focus({preventScroll:true})
+ }
+ $('psHome').onclick=()=>{if(!netOn()&&over)toMenu(false)};
+ function key(e){
+  if(!body.classList.contains('psResult')||$('cfg').classList.contains('open'))return false;
+  const list=[...$('end').querySelectorAll('button')].filter(b=>!b.hidden&&!b.disabled),i=list.indexOf(document.activeElement);
+  if(e.code==='Escape'&&!e.repeat){if(!netOn())$('psHome').click();else $('ch2').focus()}
+  else if(['ArrowLeft','ArrowRight','Tab'].includes(e.code)){
+   const step=e.shiftKey||e.code==='ArrowLeft'?-1:1;
+   list[(i+step+list.length)%list.length].focus();
+  }else if(['Enter','Space','NumpadEnter'].includes(e.code)&&!e.repeat&&i>=0)list[i].click();
+  return true
+ }
+ return {latest,reset,clearGoal,goal,record,end,campaign,key,reduced}
+})();
+
+window.psDashboard=true;
 </script>
 <div id="landscapeGate" role="dialog" aria-modal="true" aria-label="Pantalla horizontal">
  <div class="rotatePhone" aria-hidden="true">↻</div>
@@ -7592,7 +8484,7 @@ const Town=(()=>{
  button.addEventListener('click',requestLandscape);
  // La pulsación en Jugar cuenta como gesto explícito para pedir el bloqueo cuando sea compatible.
  document.addEventListener('click',e=>{
-  if(e.target.closest&&e.target.closest('#go,#wzPlay,#pressStart')&&mobile())requestLandscape();
+  if(e.target.closest&&e.target.closest('#go,#wzPlay,#pressStart,#pmGo,#readyBtn')&&mobile())requestLandscape();
  },true);
  addEventListener('resize',sync);
  addEventListener('orientationchange',sync);
