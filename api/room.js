@@ -53,23 +53,25 @@ function unlist(ws){
  const entry=seekers.get(ws);if(!entry)return;
  clearTimeout(entry.timeout);seekers.delete(ws)
 }
-function enqueue(ws,m){
+function enqueue(ws,m,seat){
  if(!/^[a-z0-9_]{3,18}$/i.test(m.name)||typeof m.name!=='string'||!Number.isInteger(m.rating)||
-    Math.abs(m.rating)>10000||typeof m.id!=='string'||!/^[a-f0-9]{32}$/.test(m.id)||seekers.size>=512)return ws.close(1008);
+    Math.abs(m.rating)>10000||typeof m.id!=='string'||!/^[a-f0-9]{32}$/.test(m.id)||rooms.size>=1024||seekers.size>=512)return ws.close(1008);
  const rivals=Array.from(seekers.values()).filter(n=>n.ws.readyState===1&&n.id!==m.id)
    .sort((a,b)=>Math.abs(a.rating-m.rating)-Math.abs(b.rating-m.rating));
  const other=rivals[0];
  if(!other){
   const timeout=setTimeout(()=>{unlist(ws);ws.close(4004,'timeout')},55000);
-  seekers.set(ws,{ws,name:m.name,rating:m.rating,id:m.id,timeout});
+  seekers.set(ws,{ws,seat,name:m.name,rating:m.rating,id:m.id,timeout});
   control(ws,'searching');return
  }
  unlist(other.ws);
  let code;
  do{code=randomUUID().slice(0,5).toUpperCase()}while(rooms.has(code));
+ // Reutilizar los dos sockets evita que las reconexiones acaben en procesos distintos.
+ const resume=randomUUID(),duel={host:other.ws,guest:ws};
+ rooms.set(resume,duel);other.seat(duel,'host',resume);seat(duel,'guest',resume);
  for(const [socket,role,player] of [[other.ws,'host',m],[ws,'guest',other]]){
-  socket.send(JSON.stringify({room:'match',code,role,rival:player.name,rating:player.rating}));
-  socket.close(1000,'paired')
+  socket.send(JSON.stringify({room:'match',code,resume,role,rival:player.name,rating:player.rating}));
  }
 }
 
@@ -96,7 +98,7 @@ wss.on('connection',ws=>{
   let m;try{m=JSON.parse(data.toString())}catch{return ws.close(1007)}
   if(seekers.has(ws))return ws.close(1008);
   if(!pair&&m?.role==='ladder'){
-   clearTimeout(timeout);enqueue(ws,m);return
+   clearTimeout(timeout);enqueue(ws,m,(duel,side,key)=>{pair=duel;role=side;code=key});return
   }
   if(!pair){
    if(!m||!['host','guest'].includes(m.role)||typeof m.code!=='string'||!/^[A-Z0-9]{5}$/.test(m.code))return ws.close(1008);

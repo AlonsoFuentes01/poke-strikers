@@ -6747,9 +6747,10 @@ function openRoom(role,code,attempt=0,rank=null){
   if(!current()||channel==='direct'||socket)return;
   if(!host&&!channel)onStatus('Conectando por el servidor del juego…');
   let ws;
-  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/room')}
+  try{ws=rank?.link||new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/room')}
   catch{return}
   socket=ws;
+  const reuse=!!rank?.link;if(reuse)rank.link=null;
   const live=()=>current()&&socket===ws;
   relayTimer=setTimeout(()=>{if(live())ws.close()},5000);
   ws.onerror=()=>{if(live())onStatus("Recuperando conexión con el servidor…")};
@@ -6789,6 +6790,11 @@ function openRoom(role,code,attempt=0,rank=null){
    if(!host&&!channel&&missing&&tries>=6&&!direct)return roomFail('No encontré la sala. Confirma el código y que siga abierta.');
    scheduleRelay(host?Math.min(3500,250*tries):Math.min(900,300+tries*80));
   };
+  if(reuse){
+   clearTimeout(relayTimer);connected=true;resume=rank.resume;
+   if(ws.readyState!==1){roomFail('La conexión se cerró. Vuelve a buscar.');return}
+   choose('relay')
+  }
  }
  function attach(conn){
   if(!current()||channel||direct){conn.close();return}
@@ -6839,6 +6845,7 @@ function openRoom(role,code,attempt=0,rank=null){
  },15500);
  // The host registers immediately. The guest gives low-latency WebRTC a
  // short head start, then uses the site's own secure WebSocket endpoint.
+ if(rank?.link){relay();return}
  if(host)relay();else scheduleRelay(typeof Peer==='function'?2300:0);
  directConnect();
 }
@@ -10833,18 +10840,25 @@ const Ranked=(()=>{
  function seek(){
   return new Promise((resolve,reject)=>{
    const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/room');
-   const timeout=setTimeout(()=>ws.close(),62000);
+   let timeout=setTimeout(()=>ws.close(),18000);
    const id=ownDevice;
    ws.onopen=()=>ws.send(JSON.stringify({role:'ladder',id,name:me.name,rating:me.rating}));
    ws.onmessage=e=>{
     const r=JSON.parse(e.data);
+    if(r.room==='searching'){
+     clearTimeout(timeout);
+     // Dos búsquedas pueden caer en instancias distintas. Variar el intervalo
+     // para que una conserve su lugar mientras la otra prueba de nuevo.
+     timeout=setTimeout(()=>ws.close(4004),9500+Math.random()*10500);return
+    }
     if(r.room==='match'&&/^[A-Z0-9]{5}$/.test(r.code)&&/^[a-z0-9_]{3,18}$/i.test(r.rival)){
-     resolve({...r,state:'paired',device:true,player:me});ws.close()
+     clearTimeout(timeout);if(socket===ws)socket=null;
+     resolve({...r,state:'paired',device:true,player:me,link:ws})
     }
    };
    ws.onclose=e=>{
     clearTimeout(timeout);if(socket===ws)socket=null;
-    reject(Error(e.code===4004?'No hay rivales disponibles. Vuelve a buscar.':'Se cortó la búsqueda. Inténtalo otra vez.'))
+    resolve({state:'retry'})
    };
   })
  }
@@ -10904,13 +10918,18 @@ const Ranked=(()=>{
   $('rkPlay').disabled=true;$('rkLogout').disabled=true;$('rkPlay').textContent='Buscando rival…';
   status.textContent='Cierra esta ventana para cancelar.';
   try{
-   let op='join';
+   const until=Date.now()+60000;let op='join';
    while(token===turn){
     const r=playerLocal?await seek():await api(op);
-    if(token!==turn){if(r.id)api('cancel',{id:r.id}).catch(()=>{});return}
+    if(token!==turn){r.link?.close();if(r.id)api('cancel',{id:r.id}).catch(()=>{});return}
+    if(r.state==='retry'){
+     if(Date.now()>until)throw Error('No se encontró rival. Vuelve a intentarlo.');
+     status.textContent='Seguimos buscando. Cierra para cancelar.';
+     await pause(900);continue
+    }
     if(r.state==='paired'){
      status.textContent='Rival encontrado · '+r.rival;
-     await pause(r.role==='host'?400:1550);
+     if(!r.link)await pause(r.role==='host'?400:1550);
      if(token!==turn)return;
      queued=false;close();openOnline();openRoom(r.role,r.code,0,r);return
     }
