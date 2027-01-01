@@ -46,6 +46,33 @@ const wss=new WebSocketServer({server,maxPayload:32768,perMessageDeflate:false,
  }
 });
 function control(ws,room){if(ws.readyState===1)ws.send(JSON.stringify({room}))}
+// La cola de la liga de dispositivo existe sólo durante la búsqueda.
+// Los puntos de esta modalidad jamás se importan al ranking verificado.
+const seekers=new Map();
+function unlist(ws){
+ const entry=seekers.get(ws);if(!entry)return;
+ clearTimeout(entry.timeout);seekers.delete(ws)
+}
+function enqueue(ws,m){
+ if(!/^[a-z0-9_]{3,18}$/i.test(m.name)||typeof m.name!=='string'||!Number.isInteger(m.rating)||
+    Math.abs(m.rating)>10000||typeof m.id!=='string'||!/^[a-f0-9]{32}$/.test(m.id)||seekers.size>=512)return ws.close(1008);
+ const rivals=Array.from(seekers.values()).filter(n=>n.ws.readyState===1&&n.id!==m.id)
+   .sort((a,b)=>Math.abs(a.rating-m.rating)-Math.abs(b.rating-m.rating));
+ const other=rivals[0];
+ if(!other){
+  const timeout=setTimeout(()=>{unlist(ws);ws.close(4004,'timeout')},55000);
+  seekers.set(ws,{ws,name:m.name,rating:m.rating,id:m.id,timeout});
+  control(ws,'searching');return
+ }
+ unlist(other.ws);
+ let code;
+ do{code=randomUUID().slice(0,5).toUpperCase()}while(rooms.has(code));
+ for(const [socket,role,player] of [[other.ws,'host',m],[ws,'guest',other]]){
+  socket.send(JSON.stringify({room:'match',code,role,rival:player.name,rating:player.rating}));
+  socket.close(1000,'paired')
+ }
+}
+
 const common=['team','ready'];
 const allowed={
  host:new Set([...common,'start','s','pn','ka','menu']),
@@ -56,7 +83,7 @@ wss.on('connection',ws=>{
  const timeout=setTimeout(()=>ws.close(1008,'join'),7000);
  ws.on('error',()=>ws.terminate());
  ws.on('close',closeCode=>{
-  clearTimeout(timeout);
+  clearTimeout(timeout);unlist(ws);
   if(!pair||rooms.get(code)!==pair)return;
   rooms.delete(code);
   const other=role==='host'?pair.guest:pair.host;
@@ -67,6 +94,10 @@ wss.on('connection',ws=>{
   const now=Date.now();if(now-windowStart>1000){windowStart=now;count=0}
   if(++count>140)return ws.close(1008,'rate');
   let m;try{m=JSON.parse(data.toString())}catch{return ws.close(1007)}
+  if(seekers.has(ws))return ws.close(1008);
+  if(!pair&&m?.role==='ladder'){
+   clearTimeout(timeout);enqueue(ws,m);return
+  }
   if(!pair){
    if(!m||!['host','guest'].includes(m.role)||typeof m.code!=='string'||!/^[A-Z0-9]{5}$/.test(m.code))return ws.close(1008);
    clearTimeout(timeout);if(m.resume!==undefined&&!/^[a-f0-9-]{36}$/.test(m.resume))return ws.close(1008);
